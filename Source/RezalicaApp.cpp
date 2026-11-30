@@ -66,12 +66,15 @@ public:
             pluginHolder = createPluginHolder();
             return;
         }
+        rz::mobileLog ("initialise");
        #if JUCE_ANDROID || JUCE_IOS
         // the whole interface scaled to the screen (and the phone / tablet layout), before any window opens
         if (auto* d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
         {
             const auto choice = rz::AppSettings::get().getValue ("mobileLayout", "auto");
             rz::touch::chooseMobileLayout ((float) d->totalArea.getWidth(), (float) d->totalArea.getHeight(), choice);
+            rz::mobileLog ("screen " + d->totalArea.toString() + " scale " + juce::String (rz::touch::mobileLayout().scale)
+                           + (rz::touch::mobileLayout().phone ? " phone" : " tablet"));
         }
        #endif
        #if JUCE_ANDROID
@@ -86,6 +89,7 @@ public:
                                                                      createPluginHolder());
        #if JUCE_ANDROID || JUCE_IOS
         mainWindow->setVisible (true);   // (no splash on a phone / tablet: the window shows right away)
+        rz::mobileLog ("window visible " + mainWindow->getBounds().toString());
         juce::Desktop::getInstance().setScreenSaverEnabled (false);
         return;
        #endif

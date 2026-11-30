@@ -17,6 +17,8 @@ shot() {   # name width height density
   echo "--- pid: $(adb shell pidof com.rezalica.sampler)"
   echo "--- crash buffer:"
   adb logcat -b crash -d | tail -120
+  echo "--- JUCE lines:"
+  grep -E " JUCE|Rezalica:" "$OUT/$1-log.txt" | tail -60
   echo "--- app lines:"
   grep -v "Access denied" "$OUT/$1-log.txt" | grep -i -E "rezalica|juce|libjuce_jni|F DEBUG|E AndroidRuntime" | tail -120
   if command -v convert > /dev/null; then convert "$OUT/$1.png" -resize 1000x1000 -quality 80 "$OUT/$1-small.jpg"; else cp "$OUT/$1.png" "$OUT/$1-small.jpg"; fi

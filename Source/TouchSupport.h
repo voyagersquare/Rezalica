@@ -15,6 +15,9 @@ inline constexpr bool isMobile = false;
     - a LONG PRESS works as a right-click (except where a press and hold draws or drags: knobs, the piano roll,
       the step grid, the sample view - those use the R-CLICK key);
     - the touch keys: R-CLICK (the next tap is a right-click), CTRL and SHIFT (they stay on until tapped again). */
+/** A line in the Android log (adb logcat, tag "JUCE") - how far Rezalica got while starting. */
+inline void mobileLog (const juce::String& s) { if constexpr (isMobile) juce::Logger::outputDebugString ("Rezalica: " + s); }
+
 namespace touch
 {
     /** Phones / tablets: how big the whole interface is drawn (JUCE's global scale) and whether the compact

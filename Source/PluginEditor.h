@@ -230,6 +230,7 @@ private:
     /** Phone / tablet: scale the layout to the window it fills (called when that size is known or changes). */
     void fitToParent();
     float mobileScale = 1.0f;
+    bool paintedOnce = false;
     void setPhonePage (int page);
     juce::Rectangle<int> dockArea;
     std::vector<juce::Component*> hiddenByDock;

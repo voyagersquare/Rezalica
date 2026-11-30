@@ -2157,6 +2157,7 @@ void RezalicaEditor::renderFaceplate()
 
 void RezalicaEditor::paint (juce::Graphics& g)
 {
+    if (! paintedOnce) { paintedOnce = true; rz::mobileLog ("first paint " + getBounds().toString()); }
     using namespace rz::colours;
     // dark bezel around a silver faceplate
     g.fillAll (juce::Colour (0xff0d0d0e));
