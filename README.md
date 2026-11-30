@@ -350,6 +350,33 @@ Gumb **DECK** (uz SONG) otvara gramofon u donjem dijelu prozora.
 - Pri ponovnom pokretanju programa deck je **prazan**, osim ako je sample na ploči spremljen s projektom
   (SAVE / SAVE AS) – tada ostaje na ploči. Otvaranje projekta vraća i njegov sample na deck, novi projekt počinje s praznim deckom.
 
+## Android (tablet i mobitel)
+
+- **Instalacija:** na GitHubu (Actions → zadnji build → *Rezalica-Android-APK*) preuzmi `Rezalica-Android-….apk`, kopiraj ga
+  na tablet / mobitel i otvori. Android traži dopuštenje za instalaciju iz tog izvora (Postavke → *Instaliraj nepoznate aplikacije*).
+  Nova verzija se instalira preko stare (isti potpis), postavke i projekti ostaju.
+- Rezalica radi **položeno (landscape)**, preko cijelog ekrana, a ekran se ne gasi dok radi. Pri prvom pokretanju pita za
+  dopuštenja: **mikrofon** (sampling) i **glazba i audio** (čitanje sampleova iz memorije uređaja).
+- **Što radi:** padovi, sample, chop, warp, STEP SEQ, PIANO ROLL, SONG, DECK, ugrađeni efekti, **LEVELER**, mikser, IN / OUT
+  metri, BOUNCE, MIDI kontroleri preko USB-a (npr. Akai MPD preko USB-C adaptera), snimanje s mikrofona / ulaza, zvuk s malim
+  kašnjenjem (Oboe / AAudio). **VST efekti i instrumenti ne postoje na Androidu** (kartice EFFECTS / INSTRUMENTS su skrivene).
+- **Dodir:**
+  - **dugi pritisak** = desni klik (izbornik pada, slota …); gdje držanje prsta nešto radi (gumbi, Piano Roll, STEP SEQ, valni
+    oblik, DECK) koristi se tipka **R-CLICK** (sljedeći dodir je desni klik);
+  - tipke **CTRL** i **SHIFT** ostaju uključene dok ih opet ne dodirneš (npr. CTRL + dodir na korak = timing / velocity,
+    SHIFT + povlačenje u Piano Rollu = označavanje);
+  - **dva prsta** (raširi / skupi) zumiraju valni oblik i Piano Roll.
+- **Datoteke:** BROWSER pokazuje *Internal storage*, *Download*, *Music*, *Recordings* i Rezaline mape. *Load sample…* otvara
+  Androidov izbornik datoteka (i Drive i sl.) – odabrana datoteka se kopira u *Rezalica/Imported*.
+  **Spremanje** projekta i izvoz traže samo ime (mape *Rezalica/Projects* i *Rezalica/Export*); *Open Project* nudi popis
+  spremljenih projekata ili uvoz s uređaja. Izvezena pjesma, **SHARE MIDI / SHARE WAV** (umjesto DRAG) – dijele se preko
+  Androida (Drive, mail, druga aplikacija).
+- **Tablet** (npr. 8,7"): cijelo sučelje kao na računalu, smanjeno da stane na ekran.
+- **Mobitel:** kompaktni raspored – dva reda tipki gore i jedna stranica ispod: **PADS** (valni oblik + padovi), **EDIT**
+  (pad: valni oblik, gumbi, tipke i njegovi EFFECTS), **MIX** (mikser); LEVELER, DECK, SONG, STEP SEQ, PIANO ROLL i BROWSER
+  otvaraju se preko cijelog ekrana.
+- Izrada: `android/Rezalica.jucer` (Projucer → Android Studio projekt), vidi `.github/workflows/build.yml` (posao *android*).
+
 ## Instalacija (Windows)
 
 1. Na GitHubu otvori **Actions**, pa zadnji uspješni **Build**.

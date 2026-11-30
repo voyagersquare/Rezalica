@@ -55,7 +55,11 @@ public:
             return;
         }
 
+       #if ! (JUCE_ANDROID || JUCE_IOS)   // (on a phone / tablet the display list may still be empty at this point)
         if (juce::Desktop::getInstance().getDisplays().displays.isEmpty())
+       #else
+        if (false)
+       #endif
         {
             pluginHolder = createPluginHolder();
             return;

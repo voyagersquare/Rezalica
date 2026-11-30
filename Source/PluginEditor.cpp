@@ -640,14 +640,17 @@ RezalicaEditor::RezalicaEditor (RezalicaProcessor& p)
             const float w = (float) juce::jmax (d->totalArea.getWidth(), d->totalArea.getHeight());
             const float h = (float) juce::jmin (d->totalArea.getWidth(), d->totalArea.getHeight());
             // a phone (short screen): the compact layout, a little bigger; a tablet: the whole desktop layout
-            phoneMode = h < 520.0f;
-            const float scale = phoneMode ? juce::jmin (1.0f, h / 560.0f) : juce::jmin (1.0f, w / 1400.0f, h / 740.0f);
-            setTransform (juce::AffineTransform::scale (scale));
+            if (h > 10.0f)
+            {
+                phoneMode = h < 520.0f;
+                mobileScale = phoneMode ? juce::jmin (1.0f, h / 560.0f) : juce::jmin (1.0f, w / 1400.0f, h / 740.0f);
+                setTransform (juce::AffineTransform::scale (mobileScale));
+            }
         }
     }
     if (testPhone) phoneMode = true;
     {
-        if (phoneMode)
+        if (phoneMode || rz::isMobile)
         {
             for (auto [b, page] : { std::pair<juce::TextButton*, int> { &phonePadsButton, phonePads }, { &phoneEditButton, phoneEdit }, { &phoneMixButton, phoneMix } })
             {
@@ -655,7 +658,8 @@ RezalicaEditor::RezalicaEditor (RezalicaProcessor& p)
                 b->setWantsKeyboardFocus (false);
                 b->setColour (juce::TextButton::buttonOnColourId, rz::colours::accent2);
                 b->onClick = [this, page] { setPhonePage (page); };
-                addAndMakeVisible (*b);
+                addChildComponent (*b);
+                b->setVisible (phoneMode);
             }
             phonePadsButton.setTooltip ("The sample and the pads");
             phoneEditButton.setTooltip ("The selected pad: sample, knobs, keys and its EFFECTS");
@@ -2470,6 +2474,26 @@ void RezalicaEditor::layoutComponents()
 }
 
 //==============================================================================
+//==============================================================================
+void RezalicaEditor::fitToParent()
+{
+    if constexpr (! rz::isMobile) return;
+    auto* p = getParentComponent();
+    if (p == nullptr || p->getWidth() < 50 || p->getHeight() < 50) return;
+    const float pw = (float) p->getWidth(), ph = (float) p->getHeight();
+    const bool phone = juce::jmin (pw, ph) < 520.0f;
+    const float scale = phone ? juce::jmin (1.0f, ph / 560.0f) : juce::jmin (1.0f, pw / 1400.0f, ph / 740.0f);
+    const auto logical = juce::Rectangle<int> (juce::roundToInt (pw / scale), juce::roundToInt (ph / scale));
+    if (phone == phoneMode && std::abs (scale - mobileScale) < 1.0e-4f && getLocalBounds() == logical) return;
+    phoneMode = phone;
+    mobileScale = scale;
+    for (auto* b : { &phonePadsButton, &phoneEditButton, &phoneMixButton }) b->setVisible (phoneMode);
+    setTransform (juce::AffineTransform::scale (scale));
+    setBounds (logical);
+    resized();
+    repaint();
+}
+
 void RezalicaEditor::setPhonePage (int page)
 {
     phonePage = page;

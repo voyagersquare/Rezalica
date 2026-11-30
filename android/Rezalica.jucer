@@ -116,7 +116,7 @@
                    androidReadMediaVideoPermission="0" androidInternetNeeded="0"
                    androidEnableContentSharing="1" androidBluetoothScanNeeded="0"
                    androidBluetoothAdvertiseNeeded="0" androidBluetoothConnectNeeded="0"
-                   androidVersionCode="32" bigIcon="2PYo4O" smallIcon="2PYo4O">
+                   androidVersionCode="32" bigIcon="2PYo4O" smallIcon="2PYo4O" androidTheme="@android:style/Theme.NoTitleBar.Fullscreen">
       <CONFIGURATIONS>
         <CONFIGURATION isDebug="0" name="Release" optimisation="3" androidArchitectures="arm64-v8a armeabi-v7a x86_64"/>
       </CONFIGURATIONS>

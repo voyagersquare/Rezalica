@@ -13,7 +13,8 @@ shot() {   # name width height density
   adb exec-out screencap -p > "$OUT/$1.png"
   adb logcat -d > "$OUT/$1-log.txt"
   echo "=== $1: app log ==="
-  grep -i -E "juce|rezalica|AndroidRuntime|FATAL|SIGSEGV|libc  |DEBUG  " "$OUT/$1-log.txt" | tail -60
+  adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -3
+  grep -v "Access denied" "$OUT/$1-log.txt" | grep -i -E "juce|rezalica|AndroidRuntime|FATAL|SIGSEGV|SIGABRT|backtrace|  #[0-9][0-9] pc|DEBUG" | tail -80
   if command -v convert > /dev/null; then convert "$OUT/$1.png" -resize 1000x1000 -quality 80 "$OUT/$1-small.jpg"; else cp "$OUT/$1.png" "$OUT/$1-small.jpg"; fi
   echo "=== $1: screenshot base64 begin ==="
   base64 -w 0 "$OUT/$1-small.jpg"; echo
