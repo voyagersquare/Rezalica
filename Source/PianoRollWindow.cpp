@@ -513,6 +513,8 @@ double PianoRollEditor::rulerStep (float x) const
 
 void PianoRollEditor::mouseDown (const juce::MouseEvent& e)
 {
+    if (pinch.down (e)) { drag = Drag::none; return; }   // a second finger: zoom
+    if (e.source.getIndex() > 0) return;
     grabKeyboardFocus();
     const auto p = e.position;
     dragStart = p;
@@ -674,6 +676,15 @@ void PianoRollEditor::mouseDown (const juce::MouseEvent& e)
 
 void PianoRollEditor::mouseDrag (const juce::MouseEvent& e)
 {
+    if (pinch.drag (e, [this] (float factor, float x)
+    {
+        const double anchor = stepForX (x);
+        pixelsPerStep = juce::jlimit (3.0, 200.0, pixelsPerStep * (double) factor);
+        viewStart = juce::jmax (0.0, anchor - (x - noteArea().getX()) / pixelsPerStep);
+        updateScrollBars();
+        repaint();
+    })) return;
+    if (e.source.getIndex() > 0) return;
     const auto p = e.position;
     if (drag == Drag::ruler)
     {
@@ -826,8 +837,9 @@ void PianoRollEditor::mouseDrag (const juce::MouseEvent& e)
     }
 }
 
-void PianoRollEditor::mouseUp (const juce::MouseEvent&)
+void PianoRollEditor::mouseUp (const juce::MouseEvent& e)
 {
+    if (pinch.up (e) || e.source.getIndex() > 0) return;
     if (drag == Drag::ruler)
     {
         drag = Drag::none;

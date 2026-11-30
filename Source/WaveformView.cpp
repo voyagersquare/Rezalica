@@ -573,6 +573,8 @@ void WaveformView::showMenu (float x)
 
 void WaveformView::mouseDown (const juce::MouseEvent& e)
 {
+    if (pinch.down (e)) return;   // a second finger: zoom
+    if (e.source.getIndex() > 0) return;
     if (sample == nullptr)
     {
         if (const int pad = processor.selectedPad.load(); processor.padHasInstrument (pad) && onOpenInstrument && ! e.mods.isPopupMenu())
@@ -651,6 +653,8 @@ void WaveformView::mouseDown (const juce::MouseEvent& e)
 
 void WaveformView::mouseDrag (const juce::MouseEvent& e)
 {
+    if (pinch.drag (e, [this] (float factor, float x) { zoomAround (x, 1.0 / (double) factor); })) return;
+    if (e.source.getIndex() > 0) return;
     if (dragging == DragNone || sample == nullptr)
         return;
 
@@ -699,8 +703,9 @@ void WaveformView::mouseDrag (const juce::MouseEvent& e)
     repaint();
 }
 
-void WaveformView::mouseUp (const juce::MouseEvent&)
+void WaveformView::mouseUp (const juce::MouseEvent& e)
 {
+    if (pinch.up (e) || e.source.getIndex() > 0) return;
     if (dragging == DragWarp)
     {
         if (warpMoved)

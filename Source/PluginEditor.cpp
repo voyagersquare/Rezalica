@@ -616,7 +616,7 @@ RezalicaEditor::RezalicaEditor (RezalicaProcessor& p)
     {
         // the window can be resized and maximised (full screen); the layout grows with it
         setResizable (true, false);
-        setResizeLimits (1400, 740, 8000, 5000);
+        setResizeLimits (rz::isMobile ? 900 : 1400, rz::isMobile ? 480 : 740, 8000, 5000);
     }
     // the built-in effects are gone: the mixer below hosts third-party effects on BUS A-D and MASTER
     for (auto* c : builtInFxComponents())
@@ -630,6 +630,8 @@ RezalicaEditor::RezalicaEditor (RezalicaProcessor& p)
     fxTitle.setText (rz::isMobile ? "MIXER   BUS A-D are sends: the fader = effect amount"
                                   : "MIXER   BUS A-D are sends: the fader = effect amount   drag effects from BROWSER > EFFECTS", juce::dontSendNotification);
 
+    // (for testing on a computer: REZALICA_LAYOUT=phone shows the phone layout)
+    const bool testPhone = ! rz::isMobile && juce::SystemStats::getEnvironmentVariable ("REZALICA_LAYOUT", {}) == "phone";
     if constexpr (rz::isMobile)
     {
         // a tablet / phone: the whole desktop layout is scaled to fit the screen (landscape)
@@ -637,14 +639,37 @@ RezalicaEditor::RezalicaEditor (RezalicaProcessor& p)
         {
             const float w = (float) juce::jmax (d->totalArea.getWidth(), d->totalArea.getHeight());
             const float h = (float) juce::jmin (d->totalArea.getWidth(), d->totalArea.getHeight());
-            const float scale = juce::jmin (1.0f, w / 1400.0f, h / 740.0f);
+            // a phone (short screen): the compact layout, a little bigger; a tablet: the whole desktop layout
+            phoneMode = h < 520.0f;
+            const float scale = phoneMode ? juce::jmin (1.0f, h / 560.0f) : juce::jmin (1.0f, w / 1400.0f, h / 740.0f);
             setTransform (juce::AffineTransform::scale (scale));
         }
-        longPress = std::make_unique<rz::touch::LongPress> (*this);
-        touchKeys = std::make_unique<rz::touch::TouchKeys> (*this);
-        addAndMakeVisible (*touchKeys);
+    }
+    if (testPhone) phoneMode = true;
+    {
+        if (phoneMode)
+        {
+            for (auto [b, page] : { std::pair<juce::TextButton*, int> { &phonePadsButton, phonePads }, { &phoneEditButton, phoneEdit }, { &phoneMixButton, phoneMix } })
+            {
+                b->setClickingTogglesState (false);
+                b->setWantsKeyboardFocus (false);
+                b->setColour (juce::TextButton::buttonOnColourId, rz::colours::accent2);
+                b->onClick = [this, page] { setPhonePage (page); };
+                addAndMakeVisible (*b);
+            }
+            phonePadsButton.setTooltip ("The sample and the pads");
+            phoneEditButton.setTooltip ("The selected pad: sample, knobs, keys and its EFFECTS");
+            phoneMixButton.setTooltip ("The mixer: BUS A-D and MASTER");
+        }
+        if (rz::isMobile || testPhone)
+        {
+            if (rz::isMobile) longPress = std::make_unique<rz::touch::LongPress> (*this);
+            touchKeys = std::make_unique<rz::touch::TouchKeys> (*this);
+            addAndMakeVisible (*touchKeys);
+        }
     }
     setSize (isStandalone ? 1530 : 1240, isStandalone ? 784 : 772);
+    if (testPhone) { setResizeLimits (900, 480, 8000, 5000); setSize (1245, 560); }
     if (isStandalone)
     {
         lastAutosaveTime = lastVersionTime = juce::Time::getMillisecondCounterHiRes();
@@ -657,7 +682,7 @@ RezalicaEditor::RezalicaEditor (RezalicaProcessor& p)
             if (safeQuit != nullptr) safeQuit->confirmDiscardChanges ("closing Rezalica", quit);
             else quit();
         };
-        if (rz::AppSettings::get().getBoolValue ("browserOpen", false))
+        if (rz::AppSettings::get().getBoolValue ("browserOpen", false) && ! phoneMode)
             toggleBrowser(); // the docked browser stays open between sessions
         juce::Component::SafePointer<RezalicaEditor> safe (this);
         juce::MessageManager::callAsync ([safe] { if (safe != nullptr) safe->checkCrashRecovery(); });
@@ -1060,6 +1085,74 @@ int RezalicaEditor::chopModeFromBox() const
     }
 }
 
+//==============================================================================
+void RezalicaEditor::askSaveFile (const juce::String& title, const juce::File& suggestion, const juce::String& wildcard,
+                                  std::function<void (juce::File)> onChosen)
+{
+    if constexpr (rz::isMobile)
+    {
+        // a tablet / phone: just a name - the file goes into Rezalica's own folder (then it can be shared)
+        auto* w = new juce::AlertWindow (title, "Name:", juce::MessageBoxIconType::NoIcon, this);
+        w->addTextEditor ("name", suggestion.getFileNameWithoutExtension());
+        w->addButton ("SAVE", 1, juce::KeyPress (juce::KeyPress::returnKey));
+        w->addButton ("CANCEL", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+        w->setLookAndFeel (&lnf);
+        const auto folder = suggestion.getParentDirectory();
+        const auto ext = suggestion.getFileExtension();
+        w->enterModalState (true, juce::ModalCallbackFunction::create ([w, folder, ext, onChosen] (int r)
+        {
+            const auto name = juce::File::createLegalFileName (w->getTextEditorContents ("name").trim());
+            if (r != 1 || name.isEmpty()) { onChosen ({}); return; }
+            folder.createDirectory();
+            onChosen (folder.getChildFile (name + ext));
+        }), true);
+        return;
+    }
+    fileChooser = std::make_unique<juce::FileChooser> (title, suggestion, wildcard);
+    fileChooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
+                                | juce::FileBrowserComponent::warnAboutOverwriting,
+                              [onChosen] (const juce::FileChooser& fc) { onChosen (fc.getResult()); });
+}
+
+juce::File RezalicaEditor::importedFile (const juce::FileChooser& fc)
+{
+    const auto url = fc.getURLResult();
+    if (url.isEmpty()) return {};
+    if (url.isLocalFile()) return url.getLocalFile();
+    // Android: a document of another app (Drive, Files ...) - copied into Rezalica's "Imported" folder first
+    juce::String name;
+    std::unique_ptr<juce::InputStream> in;
+   #if JUCE_ANDROID
+    const auto doc = juce::AndroidDocument::fromDocument (url);
+    name = doc.getInfo().getName();
+    in = doc.createInputStream();
+   #else
+    name = url.getFileName();
+    in = url.createInputStream (juce::URL::InputStreamOptions (juce::URL::ParameterHandling::inAddress));
+   #endif
+    if (in == nullptr) return {};
+    if (name.isEmpty()) name = "Imported.wav";
+    auto folder = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Rezalica").getChildFile ("Imported");
+    folder.createDirectory();
+    auto dest = folder.getChildFile (juce::File::createLegalFileName (name));
+    if (dest.existsAsFile() && dest.getSize() != in->getTotalLength()) dest = dest.getNonexistentSibling();
+    if (! dest.existsAsFile())
+    {
+        juce::FileOutputStream out (dest);
+        if (! out.openedOk()) return {};
+        out.writeFromInputStream (*in, -1);
+    }
+    return dest;
+}
+
+void RezalicaEditor::revealOrShare (const juce::File& f)
+{
+    if constexpr (rz::isMobile)
+        shareBox = juce::ContentSharer::shareFilesScoped ({ juce::URL (f) }, [] (bool, const juce::String&) {}, this);
+    else
+        f.revealToUser();
+}
+
 void RezalicaEditor::choosePadFile (int pad)
 {
     fileChooser = std::make_unique<juce::FileChooser> ("Load sample to pad " + juce::String (pad + 1), juce::File(),
@@ -1067,7 +1160,7 @@ void RezalicaEditor::choosePadFile (int pad)
     fileChooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
                               [this, pad] (const juce::FileChooser& fc)
     {
-        auto f = fc.getResult();
+        auto f = importedFile (fc);
         if (f.existsAsFile() && (processor.pushUndo ("Load sample"), processor.loadFileToPad (pad, f)))
             selectPad (pad);
     });
@@ -1080,7 +1173,7 @@ void RezalicaEditor::chooseChopFile()
     fileChooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
                               [this] (const juce::FileChooser& fc)
     {
-        auto f = fc.getResult();
+        auto f = importedFile (fc);
         if (f.existsAsFile() && (processor.pushUndo ("Load sample"), processor.loadFileForChopping (f)))
         {
             selectPad (processor.selectedPad.load());
@@ -1246,15 +1339,11 @@ void RezalicaEditor::exportSong (bool asMidi)
     auto folder = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Rezalica").getChildFile ("Export");
     folder.createDirectory();
     const auto name = processor.currentProjectFile != juce::File() ? processor.currentProjectFile.getFileNameWithoutExtension() : juce::String ("Rezalica Song");
-    fileChooser = std::make_unique<juce::FileChooser> ("Export the song as MIDI", folder.getChildFile (name + ".mid"), "*.mid");
-    fileChooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
-                                | juce::FileBrowserComponent::warnAboutOverwriting,
-                              [this] (const juce::FileChooser& fc)
+    askSaveFile ("Export the song as MIDI", folder.getChildFile (name + ".mid"), "*.mid", [this] (juce::File f)
     {
-        auto f = fc.getResult();
         if (f == juce::File()) return;
         if (! f.hasFileExtension ("mid")) f = f.withFileExtension (".mid");
-        if (processor.exportSongMidi (f)) f.revealToUser();
+        if (processor.exportSongMidi (f)) revealOrShare (f);
         else juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Export song", "The song could not be exported.");
     });
 }
@@ -1266,19 +1355,15 @@ void RezalicaEditor::chooseExportFile (const RezalicaProcessor::ExportSettings& 
     auto folder = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Rezalica").getChildFile ("Export");
     folder.createDirectory();
     const auto name = settings.title.isNotEmpty() ? juce::File::createLegalFileName (settings.title) : juce::String ("Rezalica Song");
-    fileChooser = std::make_unique<juce::FileChooser> (mp3 ? "Export the song as MP3" : "Export the song as WAV", folder.getChildFile (name + ext), "*" + ext);
-    fileChooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
-                                | juce::FileBrowserComponent::warnAboutOverwriting,
-                              [this, settings, ext] (const juce::FileChooser& fc)
+    askSaveFile (mp3 ? "Export the song as MP3" : "Export the song as WAV", folder.getChildFile (name + ext), "*" + ext, [this, settings, ext] (juce::File f)
     {
-        auto f = fc.getResult();
         if (f == juce::File()) return;
         if (! f.hasFileExtension (ext.substring (1))) f = f.withFileExtension (ext);
         juce::MouseCursor::showWaitCursor();
         juce::String err;
         const bool ok = processor.exportSong (f, settings, err);
         juce::MouseCursor::hideWaitCursor();
-        if (ok) f.revealToUser();
+        if (ok) revealOrShare (f);
         else juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Export song", "The song could not be exported.\n" + err);
     });
 }
@@ -1312,13 +1397,43 @@ void RezalicaEditor::openProject()
 
 void RezalicaEditor::chooseProjectToOpen()
 {
+    if constexpr (rz::isMobile)
+    {
+        // a tablet / phone: Rezalica's own projects, newest first, or a .rezalica file from another app
+        auto folder = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Rezalica").getChildFile ("Projects");
+        auto files = folder.findChildFiles (juce::File::findFiles, false, "*.rezalica");
+        std::sort (files.begin(), files.end(), [] (const juce::File& a, const juce::File& b) { return a.getLastModificationTime() > b.getLastModificationTime(); });
+        juce::PopupMenu m;
+        m.addSectionHeader ("Open a project");
+        for (int i = 0; i < files.size(); ++i)
+            m.addItem (1 + i, files[i].getFileNameWithoutExtension() + "      " + files[i].getLastModificationTime().formatted ("%d.%m.%Y %H:%M"));
+        if (files.isEmpty()) m.addItem (999, "(no projects saved yet)", false);
+        m.addSeparator();
+        m.addItem (1000, "Import a project file from the device...");
+        juce::Component::SafePointer<RezalicaEditor> safe (this);
+        m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&fileButton), [safe, files] (int r)
+        {
+            if (safe == nullptr || r == 0) return;
+            if (r >= 1 && r <= files.size()) { safe->openProjectFile (files[r - 1]); return; }
+            if (r != 1000) return;
+            safe->fileChooser = std::make_unique<juce::FileChooser> ("Open a Rezalica project", juce::File(), "*.rezalica");
+            safe->fileChooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+                                            [safe] (const juce::FileChooser& fc)
+            {
+                if (safe == nullptr) return;
+                auto f = importedFile (fc);
+                if (f.existsAsFile()) safe->openProjectFile (f);
+            });
+        });
+        return;
+    }
     auto start = processor.currentProjectFile.existsAsFile() ? processor.currentProjectFile.getParentDirectory()
                                                              : juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Rezalica");
     fileChooser = std::make_unique<juce::FileChooser> ("Open a Rezalica project", start, "*.rezalica");
     fileChooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
                               [this] (const juce::FileChooser& fc)
     {
-        auto f = fc.getResult();
+        auto f = importedFile (fc);
         if (f.existsAsFile())
             openProjectFile (f);
     });
@@ -1628,12 +1743,8 @@ void RezalicaEditor::saveProject (bool saveAs, std::function<void (bool)> done)
     folder.createDirectory();
     auto suggestion = processor.currentProjectFile != juce::File() ? processor.currentProjectFile
                                                                    : folder.getNonexistentChildFile ("Rezalica Project", ".rezalica", false);
-    fileChooser = std::make_unique<juce::FileChooser> ("Save the Rezalica project", suggestion, "*.rezalica");
-    fileChooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
-                                | juce::FileBrowserComponent::warnAboutOverwriting,
-                              [this, done] (const juce::FileChooser& fc)
+    askSaveFile ("Save the Rezalica project", suggestion, "*.rezalica", [this, done] (juce::File f)
     {
-        auto f = fc.getResult();
         if (f == juce::File()) { if (done) done (false); return; }
         if (! f.hasFileExtension ("rezalica"))
             f = f.withFileExtension ("rezalica");
@@ -2120,6 +2231,7 @@ void RezalicaEditor::paint (juce::Graphics& g)
     }
 
     drawPanel (sampleArea, {});
+    if (waveform.isVisible())
     {
         // the cream plastic frame of an old TV around the sample screen
         auto screen = waveform.getBounds().toFloat();
@@ -2144,6 +2256,7 @@ void RezalicaEditor::paint (juce::Graphics& g)
                                                  juce::Colour (0xff6d675a), lip.getX(), lip.getBottom(), false));
         g.fillRoundedRectangle (lip, rScreen + 3.0f);
     }
+    if (! padArea.isEmpty())
     {
         // pads sit on the faceplate, in a slightly recessed area
         auto pf = padArea.toFloat();
@@ -2189,6 +2302,7 @@ void RezalicaEditor::resized()
 
 void RezalicaEditor::layoutComponents()
 {
+    if (phoneMode) { layoutPhone(); return; }
     auto b = getLocalBounds().reduced (14);
 
     // top block: one row of keys, the LED tempo display and the master volume knob on the right
@@ -2353,6 +2467,159 @@ void RezalicaEditor::layoutComponents()
 
     // ---- effects ----
     layoutEffects();
+}
+
+//==============================================================================
+void RezalicaEditor::setPhonePage (int page)
+{
+    phonePage = page;
+    if (dockView != dockNone) showDock (dockView);              // (the same view again closes the dock)
+    if (browserPanel != nullptr && browserPanel->isVisible()) toggleBrowser();
+    resized();
+    repaint();
+}
+
+void RezalicaEditor::layoutPhone()
+{
+    auto b = getLocalBounds().reduced (8);
+
+    // ---- header row 1: logo, FILE / BROWSER / MIDI, touch keys ... transport keys and the tempo display ----
+    auto row1 = b.removeFromTop (50);
+    logoArea = row1.withWidth (logoIconSize + 6);
+    row1.removeFromLeft (logoArea.getWidth() + 6);
+    {
+        auto right = row1.removeFromRight (290);
+        ledBpm.setBounds (right.removeFromRight (84).withSizeKeepingCentre (84, 44));
+        right.removeFromRight (8);
+        const int key = 38, keyGap = 4;
+        auto keys = right.removeFromRight (5 * key + 4 * keyGap).withSizeKeepingCentre (5 * key + 4 * keyGap, 36);
+        transportCentreY = keys.getCentreY();
+        for (auto* k : { &clickKey, &stopKey, &pauseKey, &playKey, &recKey })
+        {
+            k->setBounds (keys.removeFromRight (key));
+            keys.removeFromRight (keyGap);
+        }
+        masterKnob.setVisible (false);
+    }
+    auto line1 = row1.withSizeKeepingCentre (row1.getWidth(), 28);
+    auto put = [] (juce::Rectangle<int>& r, juce::Component& c, int w, int gap = 4) { c.setBounds (r.removeFromLeft (w)); r.removeFromLeft (gap); };
+    put (line1, fileButton, 52);
+    put (line1, browserButton, 82);
+    put (line1, midiButton, midiControl != nullptr && midiControl->isLearnMode() ? 96 : 56, 10);
+    if (touchKeys != nullptr) put (line1, *touchKeys, 220, 10);
+    put (line1, undoButton, 56);
+    put (line1, redoButton, 56);
+    autosaveLabel.setBounds ({});
+    headerArea = b.withHeight (0);
+
+    // ---- header row 2: the pages ... sampling, chop, count-in, the docked views ----
+    b.removeFromTop (6);
+    auto row2 = b.removeFromTop (30);
+    const bool docked = dockedPanel() != nullptr;
+    const bool browsing = browserPanel != nullptr && browserPanel->isVisible();
+    for (auto [btn, page] : { std::pair<juce::TextButton*, int> { &phonePadsButton, phonePads }, { &phoneEditButton, phoneEdit }, { &phoneMixButton, phoneMix } })
+    {
+        btn->setToggleState (! docked && ! browsing && phonePage == page, juce::dontSendNotification);
+        put (row2, *btn, page == phonePads ? 66 : 62);
+    }
+    row2.removeFromLeft (8);
+    auto putR = [&row2] (juce::Component& c, int w, int gap = 4) { c.setBounds (row2.removeFromRight (w)); row2.removeFromRight (gap); };
+    putR (pianoRollButton, 98);
+    putR (seqButton, 84);
+    putR (sceneButton, 66);
+    putR (deckButton, 62);
+    putR (levelerButton, 84, 10);
+    put (row2, samplingButton, 92);
+    put (row2, chopModeBox, juce::jmin (120, juce::jmax (60, row2.getWidth() - 200)));
+    put (row2, lazyButton, 86);
+    metronome.setBounds (row2.withSizeKeepingCentre (row2.getWidth(), 28).removeFromLeft (juce::jmin (110, row2.getWidth())));
+    masterFxButton.setVisible (false);
+    b.removeFromTop (8);
+
+    // ---- the page ----
+    auto setVis = [] (std::initializer_list<juce::Component*> cs, bool v) { for (auto* c : cs) if (c != nullptr) c->setVisible (v); };
+    std::vector<juce::Component*> sampleGroup { &waveform, &warpButton, &stretchButton, &trimButton, &renderButton, &clearPadButton, &sliceCountLabel };
+    std::vector<juce::Component*> stripGroup { &gainKnob, &panKnob, &pitchKnob, &attackKnob, &releaseKnob, &startKnob, &endKnob,
+                                               &loopButton, &reverseButton, &gateButton, &muteButton, &chokeBox, &normalizeButton, padFx.get() };
+    std::vector<juce::Component*> padGroup;
+    for (auto& p : pads) padGroup.push_back (p.get());
+    for (auto& bb : bankButtons) padGroup.push_back (&bb);
+    std::vector<juce::Component*> mixGroup { &fxTitle, mixer.get() };
+    auto show = [] (const std::vector<juce::Component*>& g, bool v) { for (auto* c : g) if (c != nullptr) c->setVisible (v); };
+    juce::ignoreUnused (setVis);
+
+    sampleArea = padArea = fxArea = dockArea = browserArea = {};
+    filterArea = satArea = delayArea = reverbArea = {};
+
+    if (browsing || docked)
+    {
+        show (sampleGroup, false); show (stripGroup, false); show (padGroup, false); show (mixGroup, false);
+        hiddenByDock.clear();   // (the page decides what shows when the dock closes)
+        if (browsing) { browserArea = b; browserPanel->setBounds (b); }
+        else          { dockArea = b; dockedPanel()->setBounds (b); }
+        return;
+    }
+
+    show (sampleGroup, phonePage != phoneMix);
+    show (stripGroup, phonePage == phoneEdit);
+    show (padGroup, phonePage == phonePads);
+    show (mixGroup, phonePage == phoneMix);
+
+    if (phonePage == phoneMix)
+    {
+        fxArea = b;
+        layoutEffects();
+        return;
+    }
+    if (phonePage == phonePads)
+    {
+        padArea = b.removeFromRight (juce::jmin (b.getWidth() * 46 / 100, b.getHeight() + 40));
+        b.removeFromRight (8);
+        sampleArea = b;
+        auto s = sampleArea.reduced (8);
+        auto titleRow = s.removeFromBottom (28);
+        s.removeFromBottom (6);
+        waveform.setBounds (s.reduced (tvBezel));
+        for (auto [c, w] : std::initializer_list<std::pair<juce::Component*, int>> {
+                 { &warpButton, 66 }, { &stretchButton, 90 }, { &trimButton, 62 }, { &renderButton, 80 }, { &clearPadButton, 66 } })
+        {
+            c->setBounds (titleRow.removeFromLeft (juce::jmin (w, titleRow.getWidth())));
+            titleRow.removeFromLeft (5);
+        }
+        layoutChopInfo (titleRow);
+        layoutPads();
+        return;
+    }
+    // EDIT: the sample on top, the pad's knobs and keys below, its EFFECTS on the right
+    sampleArea = b;
+    auto s = sampleArea.reduced (8);
+    if (padFx != nullptr)
+    {
+        padFx->setBounds (s.removeFromRight (juce::jlimit (240, 380, s.getWidth() * 30 / 100)));
+        s.removeFromRight (10);
+    }
+    auto toggles = s.removeFromBottom (32);
+    s.removeFromBottom (6);
+    auto knobs = s.removeFromBottom (110);
+    s.removeFromBottom (6);
+    auto titleRow = s.removeFromBottom (28);
+    s.removeFromBottom (6);
+    waveform.setBounds (s.reduced (tvBezel));
+    for (auto [c, w] : std::initializer_list<std::pair<juce::Component*, int>> {
+             { &warpButton, 66 }, { &stretchButton, 90 }, { &trimButton, 62 }, { &renderButton, 80 }, { &clearPadButton, 66 } })
+    {
+        c->setBounds (titleRow.removeFromLeft (juce::jmin (w, titleRow.getWidth())));
+        titleRow.removeFromLeft (5);
+    }
+    layoutChopInfo (titleRow);
+    const int kw = knobs.getWidth() / 7;
+    for (auto* k : { &gainKnob, &panKnob, &pitchKnob, &attackKnob, &releaseKnob, &startKnob, &endKnob })
+        k->setBounds (knobs.removeFromLeft (kw).reduced (2, 0));
+    for (auto [t, w] : std::initializer_list<std::pair<juce::Component*, int>> {
+             { &loopButton, 70 }, { &reverseButton, 92 }, { &gateButton, 70 }, { &muteButton, 70 } })
+        t->setBounds (toggles.removeFromLeft (w).reduced (2, 0));
+    chokeBox.setBounds (toggles.removeFromLeft (100).reduced (2, 0));
+    normalizeButton.setBounds (toggles.removeFromLeft (116).reduced (2, 0));
 }
 
 void RezalicaEditor::layoutChopInfo (juce::Rectangle<int>& titleRow)

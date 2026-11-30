@@ -93,6 +93,48 @@ namespace touch
         }
     };
 
+    /** Two fingers on a view: spreading / pinching zooms around the point between them.
+        The view passes its mouse events here first; when this returns true the event belongs to the pinch. */
+    struct Pinch
+    {
+        bool active = false;
+        std::array<bool, 2> held {};
+        std::array<juce::Point<float>, 2> pos {};
+        float lastDistance = 0.0f;
+
+        bool down (const juce::MouseEvent& e)
+        {
+            const int i = e.source.getIndex();
+            if (i > 1) return active;
+            held[(size_t) i] = true;
+            pos[(size_t) i] = e.position;
+            if (held[0] && held[1]) { active = true; lastDistance = pos[0].getDistanceFrom (pos[1]); }
+            return active;
+        }
+        /** zoom (factor > 1 = the fingers spread, centre x) */
+        bool drag (const juce::MouseEvent& e, const std::function<void (float, float)>& zoom)
+        {
+            if (! active) return false;
+            const int i = e.source.getIndex();
+            if (i <= 1) pos[(size_t) i] = e.position;
+            const float d = pos[0].getDistanceFrom (pos[1]);
+            if (lastDistance > 8.0f && d > 8.0f && std::abs (d - lastDistance) > 2.0f)
+            {
+                zoom (d / lastDistance, (pos[0].x + pos[1].x) * 0.5f);
+                lastDistance = d;
+            }
+            return true;
+        }
+        bool up (const juce::MouseEvent& e)
+        {
+            const int i = e.source.getIndex();
+            if (i <= 1) held[(size_t) i] = false;
+            const bool was = active;
+            if (! held[0] && ! held[1]) active = false;
+            return was;
+        }
+    };
+
     /** The three touch keys: R-CLICK, CTRL, SHIFT. */
     class TouchKeys : public juce::Component
     {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "PluginProcessor.h"
+#include "TouchSupport.h"
 
 namespace rz
 {
@@ -119,6 +120,7 @@ private:
     float warpPendingX = 0.0f;
 
     PadLevelMeter inMeter { processor, false }, outMeter { processor, true };   // (the mouse wheel zooms)
+    touch::Pinch pinch;          // two fingers zoom (touch screens)
     juce::ScrollBar scrollBar { false };
     double viewStart = 0.0, viewLength = 1.0; // visible part of the sample (normalised)
 };

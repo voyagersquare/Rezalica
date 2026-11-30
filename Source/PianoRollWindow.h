@@ -1,5 +1,6 @@
 #pragma once
 
+#include "TouchSupport.h"
 #include "PluginProcessor.h"
 #include "Scales.h"
 #include "LookAndFeel.h"
@@ -137,6 +138,7 @@ private:
 
     double viewStart = 0.0;              // first visible step
     double pixelsPerStep = 22.0;
+    touch::Pinch pinch;     // two fingers zoom (touch screens)
     int topDisplayRow = 0;
     int rowHeight = 16;
 

@@ -52,6 +52,11 @@ private:
     void refreshFxControls();
     void refreshPadNames();
     void choosePadFile (int pad);
+    // file dialogs that also work on Android (where a chosen document is not a plain file)
+    void askSaveFile (const juce::String& title, const juce::File& suggestion, const juce::String& wildcard, std::function<void (juce::File)> onChosen);
+    static juce::File importedFile (const juce::FileChooser&);
+    void revealOrShare (const juce::File&);
+    juce::ScopedMessageBox shareBox;
     // VST instruments on pads
     void loadInstrumentToPad (int pad, const juce::String& identifier);
     void openInstrumentWindow (int pad);
@@ -216,6 +221,13 @@ private:
     // touch screens (Android): long press = right-click, the R-CLICK / CTRL / SHIFT keys
     std::unique_ptr<rz::touch::LongPress> longPress;
     std::unique_ptr<rz::touch::TouchKeys> touchKeys;
+    // phones: a compact layout - two header rows and one page at a time (PADS / EDIT / MIX, or a docked panel)
+    bool phoneMode = false;
+    enum PhonePage { phonePads = 0, phoneEdit, phoneMix };
+    int phonePage = phonePads;
+    juce::TextButton phonePadsButton { "PADS" }, phoneEditButton { "EDIT" }, phoneMixButton { "MIX" };
+    void layoutPhone();
+    void setPhonePage (int page);
     juce::Rectangle<int> dockArea;
     std::vector<juce::Component*> hiddenByDock;
     void showDock (int view);
