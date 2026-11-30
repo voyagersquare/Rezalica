@@ -127,6 +127,10 @@ private:
         a click closes it). It deletes itself. */
     void showSplash()
     {
+       #if JUCE_ANDROID || JUCE_IOS
+        return;   // (phones / tablets show their own launch screen; the display list may not be ready yet either)
+       #endif
+        if (juce::Desktop::getInstance().getDisplays().getPrimaryDisplay() == nullptr) return;
         auto image = juce::ImageCache::getFromMemory (BinaryData::RezalicaAppIcon_png, BinaryData::RezalicaAppIcon_pngSize);
         if (! image.isValid()) return;
         const int size = 320;
