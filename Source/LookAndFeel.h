@@ -220,7 +220,11 @@ public:
 
     juce::Font getTextButtonFont (juce::TextButton&, int buttonHeight) override
     {
+       #if JUCE_ANDROID || JUCE_IOS
+        return juce::Font (juce::FontOptions (juce::jmin (19.0f, (float) buttonHeight * 0.42f), juce::Font::bold));   // (touch: bigger keys)
+       #else
         return juce::Font (juce::FontOptions (juce::jmin (14.0f, (float) buttonHeight * 0.55f), juce::Font::bold));
+       #endif
     }
 
     juce::Font getLabelFont (juce::Label& l) override

@@ -111,7 +111,7 @@
   </MODULES>
   <EXPORTFORMATS>
     <ANDROIDSTUDIO targetFolder="Builds/Android" androidMinimumSDK="26" androidTargetSDK="35"
-                   androidScreenOrientation="landscape" microphonePermissionNeeded="1"
+                   androidScreenOrientation="portrait" microphonePermissionNeeded="1"
                    androidReadMediaAudioPermission="1" androidReadMediaImagesPermission="0"
                    androidReadMediaVideoPermission="0" androidInternetNeeded="0"
                    androidEnableContentSharing="1" androidBluetoothScanNeeded="0"

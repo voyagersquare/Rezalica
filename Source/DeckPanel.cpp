@@ -459,6 +459,40 @@ void DeckPanel::paint (juce::Graphics& g)
 void DeckPanel::resized()
 {
     auto b = getLocalBounds().reduced (10);
+    if (getWidth() < 800)
+    {
+        // narrow (a tablet / phone held upright): the platter on top, the keys and knobs under it, EFFECTS at the bottom
+        hint.setBounds (b.removeFromBottom (18));
+        b.removeFromBottom (4);
+        title.setBounds (b.getX() + 4, b.getY() - 8, 170, 60);
+        constexpr int rowH = 46, gap = 8;
+        auto fx = b.removeFromBottom (juce::jmin (4 * 26 + 36, b.getHeight() / 6));
+        effects.setBounds (fx);
+        b.removeFromBottom (gap);
+        wave.setBounds (b.removeFromBottom (56));
+        b.removeFromBottom (gap);
+        auto knobs = b.removeFromBottom (88);
+        b.removeFromBottom (gap);
+        auto rows = b.removeFromBottom (3 * rowH + 2 * gap);
+        b.removeFromBottom (gap);
+        const int side = juce::jmin (b.getWidth(), b.getHeight());
+        platter.setBounds (b.withSizeKeepingCentre (side, side));
+        auto row = [&rows] (std::initializer_list<juce::Component*> cs)
+        {
+            auto r = rows.removeFromTop (rowH);
+            rows.removeFromTop (gap);
+            const int w = (r.getWidth() - gap * ((int) cs.size() - 1)) / (int) cs.size();
+            for (auto* c : cs) { c->setBounds (r.removeFromLeft (w)); r.removeFromLeft (gap); }
+        };
+        row ({ &startButton, &rpm33, &rpm45 });
+        row ({ &syncButton, &loopButton, &reverseButton });
+        row ({ &range8, &range16, &recButton });
+        recLabel.setBounds ({});
+        const int kw = knobs.getWidth() / 2;
+        pitchKnob.setBounds (knobs.removeFromLeft (kw).reduced (20, 0));
+        volumeKnob.setBounds (knobs.reduced (20, 0));
+        return;
+    }
     hint.setBounds (b.removeFromBottom (18));
     b.removeFromBottom (4);
     wave.setBounds (b.removeFromBottom (juce::jlimit (60, 110, b.getHeight() / 4)));

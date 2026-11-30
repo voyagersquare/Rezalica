@@ -139,7 +139,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Emulator screenshots (tablet 1340 x 800, phone 2400 x 1080)
+      - name: Emulator screenshots (tablet 800 x 1340, phone 1080 x 2400, upright)
         uses: reactivecircus/android-emulator-runner@v2
         continue-on-error: true
         with:

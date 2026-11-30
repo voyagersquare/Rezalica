@@ -25,6 +25,7 @@ namespace touch
     struct MobileLayout
     {
         bool phone = false;
+        bool portrait = false;   // upright: big keys in several rows, one page at a time
         float scale = 1.0f;
     };
     inline MobileLayout& mobileLayout() { static MobileLayout m; return m; }
@@ -32,8 +33,19 @@ namespace touch
     /** Applies the layout for a screen of w x h logical pixels (at scale 1). choice: "auto" / "full" / "compact". */
     inline void chooseMobileLayout (float w, float h, const juce::String& choice)
     {
-        const float lw = juce::jmax (w, h), lh = juce::jmin (w, h);   // (landscape)
         auto& m = mobileLayout();
+        if (h > w)
+        {
+            // upright (portrait): the layout is about 600 points wide on a tablet, 430 on a phone - big keys
+            m.portrait = true;
+            m.phone = true;
+            const float target = w >= 560.0f ? 600.0f : 430.0f;
+            m.scale = juce::jlimit (0.5f, 1.25f, w / target);
+            juce::Desktop::getInstance().setGlobalScaleFactor (m.scale);
+            return;
+        }
+        m.portrait = false;
+        const float lw = juce::jmax (w, h), lh = juce::jmin (w, h);   // (landscape)
         m.phone = choice == "compact" || (choice != "full" && lh < 520.0f);
         m.scale = m.phone ? juce::jmin (1.0f, lh / 560.0f) : juce::jmin (1.0f, lw / 1400.0f, lh / 740.0f);
         juce::Desktop::getInstance().setGlobalScaleFactor (m.scale);

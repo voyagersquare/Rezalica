@@ -26,7 +26,7 @@ shot() {   # name width height density
   base64 -w 800 "$OUT/$1-small.jpg"
   echo "=== $1: screenshot base64 end ==="
 }
-shot tablet-8.7in 1340 800 213
-shot phone 2400 1080 420
+shot tablet-8.7in 800 1340 213
+shot phone 1080 2400 420
 adb shell wm size reset; adb shell wm density reset
 ls -la "$OUT"

@@ -355,7 +355,7 @@ Gumb **DECK** (uz SONG) otvara gramofon u donjem dijelu prozora.
 - **Instalacija:** na GitHubu (Actions → zadnji build → *Rezalica-Android-APK*) preuzmi `Rezalica-Android-….apk`, kopiraj ga
   na tablet / mobitel i otvori. Android traži dopuštenje za instalaciju iz tog izvora (Postavke → *Instaliraj nepoznate aplikacije*).
   Nova verzija se instalira preko stare (isti potpis), postavke i projekti ostaju.
-- Rezalica radi **položeno (landscape)**, preko cijelog ekrana, a ekran se ne gasi dok radi. Pri prvom pokretanju pita za
+- Rezalica radi **uspravno (portrait)**, preko cijelog ekrana, a ekran se ne gasi dok radi. Pri prvom pokretanju pita za
   dopuštenja: **mikrofon** (sampling) i **glazba i audio** (čitanje sampleova iz memorije uređaja).
 - **Što radi:** padovi, sample, chop, warp, STEP SEQ, PIANO ROLL, SONG, DECK, ugrađeni efekti, **LEVELER**, mikser, IN / OUT
   metri, BOUNCE, MIDI kontroleri preko USB-a (npr. Akai MPD preko USB-C adaptera), snimanje s mikrofona / ulaza, zvuk s malim
@@ -371,8 +371,11 @@ Gumb **DECK** (uz SONG) otvara gramofon u donjem dijelu prozora.
   **Spremanje** projekta i izvoz traže samo ime (mape *Rezalica/Projects* i *Rezalica/Export*); *Open Project* nudi popis
   spremljenih projekata ili uvoz s uređaja. Izvezena pjesma, **SHARE MIDI / SHARE WAV** (umjesto DRAG) – dijele se preko
   Androida (Drive, mail, druga aplikacija).
-- **Tablet** (npr. 8,7"): cijelo sučelje kao na računalu, smanjeno da stane na ekran.
-- **Mobitel:** kompaktni raspored – dva reda tipki gore i jedna stranica ispod: **PADS** (valni oblik + padovi), **EDIT**
+- **Uspravni raspored** (tablet i mobitel): veliki gumbi u redovima gore (transport i tempo, FILE / BROWSER / MIDI / UNDO / REDO,
+  R-CLICK / CTRL / SHIFT, SAMPLING / LAZY CHOP, chop i count-in), ispod stranice **PADS** (manji valni oblik + veliki padovi 4×4),
+  **EDIT** (valni oblik, gumbi pada u dva reda, tipke, EFFECTS), **MIX**, a LEVELER, DECK, SONG, STEP SEQ, PIANO ROLL i BROWSER
+  preko cijele širine.
+- (Raniji položeni raspored:) **Mobitel:** kompaktni raspored – dva reda tipki gore i jedna stranica ispod: **PADS** (valni oblik + padovi), **EDIT**
   (pad: valni oblik, gumbi, tipke i njegovi EFFECTS), **MIX** (mikser); LEVELER, DECK, SONG, STEP SEQ, PIANO ROLL i BROWSER
   otvaraju se preko cijelog ekrana.
 - Izrada: `android/Rezalica.jucer` (Projucer → Android Studio projekt), vidi `.github/workflows/build.yml` (posao *android*).

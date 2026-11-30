@@ -616,7 +616,7 @@ RezalicaEditor::RezalicaEditor (RezalicaProcessor& p)
     {
         // the window can be resized and maximised (full screen); the layout grows with it
         setResizable (true, false);
-        setResizeLimits (rz::isMobile ? 900 : 1400, rz::isMobile ? 480 : 740, 8000, 5000);
+        setResizeLimits (rz::isMobile ? 400 : 1400, rz::isMobile ? 480 : 740, 8000, 5000);
     }
     // the built-in effects are gone: the mixer below hosts third-party effects on BUS A-D and MASTER
     for (auto* c : builtInFxComponents())
@@ -631,12 +631,15 @@ RezalicaEditor::RezalicaEditor (RezalicaProcessor& p)
                                   : "MIXER   BUS A-D are sends: the fader = effect amount   drag effects from BROWSER > EFFECTS", juce::dontSendNotification);
 
     // (for testing on a computer: REZALICA_LAYOUT=phone shows the phone layout)
-    const bool testPhone = ! rz::isMobile && juce::SystemStats::getEnvironmentVariable ("REZALICA_LAYOUT", {}) == "phone";
+    const bool testPortrait = ! rz::isMobile && juce::SystemStats::getEnvironmentVariable ("REZALICA_LAYOUT", {}) == "portrait";
+    const bool testPhone = testPortrait || (! rz::isMobile && juce::SystemStats::getEnvironmentVariable ("REZALICA_LAYOUT", {}) == "phone");
+    if (testPortrait) portraitMode = true;
     if constexpr (rz::isMobile)
     {
         // a tablet / phone: the whole desktop layout is scaled to fit the screen (landscape)
         // (the app scaled the whole interface to the screen already - JUCE's global scale - and chose the layout)
         phoneMode = rz::touch::mobileLayout().phone;
+        portraitMode = rz::touch::mobileLayout().portrait;
     }
     if (testPhone) phoneMode = true;
     {
@@ -663,7 +666,8 @@ RezalicaEditor::RezalicaEditor (RezalicaProcessor& p)
         }
     }
     setSize (isStandalone ? 1530 : 1240, isStandalone ? 784 : 772);
-    if (testPhone) { setResizeLimits (900, 480, 8000, 5000); setSize (1245, 560); }
+    if (testPhone && ! testPortrait) { setResizeLimits (900, 480, 8000, 5000); setSize (1245, 560); }
+    if (testPortrait) { setResizeLimits (400, 700, 8000, 5000); setSize (600, 1000); }
     if (isStandalone)
     {
         lastAutosaveTime = lastVersionTime = juce::Time::getMillisecondCounterHiRes();
@@ -1257,7 +1261,7 @@ void RezalicaEditor::showFileMenu()
     m.addItem (8, "Export Song as MIDI...");
     m.addSeparator();
     m.addItem (5, "Audio Settings...");
-    if (rz::isMobile)
+    if (rz::isMobile && ! portraitMode)
     {
         // phones / tablets: the full desktop layout (smaller) or the compact one with pages (bigger)
         juce::PopupMenu lm;
@@ -2312,6 +2316,7 @@ void RezalicaEditor::resized()
 
 void RezalicaEditor::layoutComponents()
 {
+    if (portraitMode) { layoutPortrait(); return; }
     if (phoneMode) { layoutPhone(); return; }
     auto b = getLocalBounds().reduced (14);
 
@@ -2511,6 +2516,177 @@ void RezalicaEditor::fitToParent()
     for (auto* b : { &phonePadsButton, &phoneEditButton, &phoneMixButton }) b->setVisible (phoneMode);
     resized();
     repaint();
+}
+
+//==============================================================================
+void RezalicaEditor::layoutPortrait()
+{
+    // Android, upright: every key big enough for a finger, in rows; below them one page at a time
+    auto b = getLocalBounds().reduced (6);
+    constexpr int keyH = 46, gap = 6;
+
+    // row 1: logo ... transport keys and the tempo display
+    {
+        auto row = b.removeFromTop (58);
+        logoArea = row.withWidth (logoIconSize + 4);
+        ledBpm.setBounds (row.removeFromRight (100).withSizeKeepingCentre (100, 52));
+        row.removeFromRight (gap);
+        const int key = juce::jmin (54, (row.getWidth() - logoArea.getWidth() - 10 - 4 * gap) / 5);
+        auto keys = row.removeFromRight (5 * key + 4 * gap).withSizeKeepingCentre (5 * key + 4 * gap, key);
+        transportCentreY = keys.getCentreY();
+        for (auto* k : { &clickKey, &stopKey, &pauseKey, &playKey, &recKey })
+        {
+            k->setBounds (keys.removeFromRight (key));
+            keys.removeFromRight (gap);
+        }
+        masterKnob.setVisible (false);
+        masterFxButton.setVisible (false);
+        autosaveLabel.setBounds ({});
+    }
+    headerArea = b.withHeight (0);
+    b.removeFromTop (gap);
+
+    // the keys flow into rows, each row filled edge to edge
+    auto flow = [&b] (std::initializer_list<std::pair<juce::Component*, int>> items)
+    {
+        std::vector<std::pair<juce::Component*, int>> row;
+        int used = 0;
+        auto place = [&]
+        {
+            if (row.empty()) return;
+            auto r = b.removeFromTop (keyH);
+            b.removeFromTop (gap);
+            int total = 0;
+            for (auto& it : row) total += it.second;
+            const float stretch = (float) (r.getWidth() - gap * ((int) row.size() - 1)) / (float) juce::jmax (1, total);
+            for (size_t i = 0; i < row.size(); ++i)
+            {
+                const int w = i + 1 == row.size() ? r.getWidth() : juce::roundToInt ((float) row[i].second * stretch);
+                row[i].first->setBounds (r.removeFromLeft (w));
+                r.removeFromLeft (gap);
+            }
+            row.clear();
+            used = 0;
+        };
+        for (auto& it : items)
+        {
+            if (it.first == nullptr) continue;
+            if (used + it.second > b.getWidth() && ! row.empty()) place();
+            row.push_back (it);
+            used += it.second + gap;
+        }
+        place();
+    };
+    flow ({ { &fileButton, 80 }, { &browserButton, 110 }, { &midiButton, 80 }, { &undoButton, 80 }, { &redoButton, 80 },
+            { touchKeys.get(), 240 }, { &samplingButton, 120 }, { &lazyButton, 120 }, { &chopModeBox, 150 }, { &metronome, 150 } });
+    flow ({ { &phonePadsButton, 90 }, { &phoneEditButton, 90 }, { &phoneMixButton, 90 }, { &levelerButton, 110 },
+            { &deckButton, 90 }, { &sceneButton, 90 }, { &seqButton, 110 }, { &pianoRollButton, 130 } });
+
+    const bool docked = dockedPanel() != nullptr;
+    const bool browsing = browserPanel != nullptr && browserPanel->isVisible();
+    for (auto [btn, page] : { std::pair<juce::TextButton*, int> { &phonePadsButton, phonePads }, { &phoneEditButton, phoneEdit }, { &phoneMixButton, phoneMix } })
+        btn->setToggleState (! docked && ! browsing && phonePage == page, juce::dontSendNotification);
+
+    // ---- the page ----
+    std::vector<juce::Component*> sampleGroup { &waveform, &warpButton, &stretchButton, &trimButton, &renderButton, &clearPadButton, &sliceCountLabel };
+    std::vector<juce::Component*> stripGroup { &gainKnob, &panKnob, &pitchKnob, &attackKnob, &releaseKnob, &startKnob, &endKnob,
+                                               &loopButton, &reverseButton, &gateButton, &muteButton, &chokeBox, &normalizeButton, padFx.get() };
+    std::vector<juce::Component*> padGroup;
+    for (auto& p : pads) padGroup.push_back (p.get());
+    for (auto& bb : bankButtons) padGroup.push_back (&bb);
+    std::vector<juce::Component*> mixGroup { &fxTitle, mixer.get() };
+    auto show = [] (const std::vector<juce::Component*>& g, bool v) { for (auto* c : g) if (c != nullptr) c->setVisible (v); };
+
+    sampleArea = padArea = fxArea = dockArea = browserArea = {};
+    filterArea = satArea = delayArea = reverbArea = {};
+
+    if (browsing || docked)
+    {
+        show (sampleGroup, false); show (stripGroup, false); show (padGroup, false); show (mixGroup, false);
+        hiddenByDock.clear();
+        if (browsing) { browserArea = b; browserPanel->setBounds (b); }
+        else          { dockArea = b; dockedPanel()->setBounds (b); }
+        return;
+    }
+
+    show (sampleGroup, phonePage != phoneMix);
+    show (stripGroup, phonePage == phoneEdit);
+    show (padGroup, phonePage == phonePads);
+    show (mixGroup, phonePage == phoneMix);
+
+    if (phonePage == phoneMix)
+    {
+        fxArea = b;
+        layoutEffects();
+        return;
+    }
+
+    // the sample screen (smaller) with its keys under it
+    auto sampleKeys = [this, keyH, gap] (juce::Rectangle<int> r)
+    {
+        const int w = (r.getWidth() - 4 * gap) / 5;
+        for (auto* c : std::initializer_list<juce::Component*> { &warpButton, &stretchButton, &trimButton, &renderButton, &clearPadButton })
+        {
+            c->setBounds (r.removeFromLeft (w));
+            r.removeFromLeft (gap);
+        }
+        juce::ignoreUnused (keyH);
+        sliceCountLabel.setBounds ({});
+    };
+
+    if (phonePage == phonePads)
+    {
+        auto top = b.removeFromTop (juce::jmax (180, b.getHeight() * 30 / 100));
+        sampleArea = top;
+        auto s = top.reduced (6);
+        auto keys = s.removeFromBottom (keyH);
+        s.removeFromBottom (gap);
+        waveform.setBounds (s.reduced (tvBezel));
+        sampleKeys (keys);
+        b.removeFromTop (gap);
+        padArea = b;
+        // bigger bank keys over the pads
+        auto p = padArea.reduced (8);
+        auto bankRow = p.removeFromTop (keyH);
+        const int bw = (bankRow.getWidth() - 3 * gap) / 4;
+        for (auto& bb : bankButtons) { bb.setBounds (bankRow.removeFromLeft (bw)); bankRow.removeFromLeft (gap); }
+        p.removeFromTop (gap);
+        const int cw = p.getWidth() / 4, ch = p.getHeight() / 4;
+        for (int i = 0; i < rz::padsPerBank; ++i)
+            pads[(size_t) i]->setBounds (p.getX() + (i % 4) * cw, p.getY() + (i / 4) * ch, cw, ch);
+        return;
+    }
+
+    // EDIT: sample on top, the pad's knobs (two rows), its keys, then its EFFECTS
+    sampleArea = b;
+    auto s = b.reduced (6);
+    auto top = s.removeFromTop (juce::jmax (160, s.getHeight() * 26 / 100));
+    auto keys = top.removeFromBottom (keyH);
+    top.removeFromBottom (gap);
+    waveform.setBounds (top.reduced (tvBezel));
+    sampleKeys (keys);
+    s.removeFromTop (gap * 2);
+    auto knobRow1 = s.removeFromTop (120);
+    auto knobRow2 = s.removeFromTop (120);
+    {
+        const int kw = knobRow1.getWidth() / 4;
+        for (auto* k : { &gainKnob, &panKnob, &pitchKnob, &attackKnob })
+            k->setBounds (knobRow1.removeFromLeft (kw).reduced (4, 0));
+        for (auto* k : { &releaseKnob, &startKnob, &endKnob })
+            k->setBounds (knobRow2.removeFromLeft (kw).reduced (4, 0));
+    }
+    s.removeFromTop (gap);
+    {
+        auto r1 = s.removeFromTop (keyH); s.removeFromTop (gap);
+        auto r2 = s.removeFromTop (keyH); s.removeFromTop (gap);
+        const int w1 = (r1.getWidth() - 3 * gap) / 4;
+        for (auto* t : std::initializer_list<juce::Component*> { &loopButton, &reverseButton, &gateButton, &muteButton })
+        { t->setBounds (r1.removeFromLeft (w1)); r1.removeFromLeft (gap); }
+        const int w2 = (r2.getWidth() - gap) / 2;
+        chokeBox.setBounds (r2.removeFromLeft (w2)); r2.removeFromLeft (gap);
+        normalizeButton.setBounds (r2);
+    }
+    if (padFx != nullptr) padFx->setBounds (s);
 }
 
 void RezalicaEditor::setPhonePage (int page)

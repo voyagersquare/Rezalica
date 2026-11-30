@@ -227,6 +227,8 @@ private:
     int phonePage = phonePads;
     juce::TextButton phonePadsButton { "PADS" }, phoneEditButton { "EDIT" }, phoneMixButton { "MIX" };
     void layoutPhone();
+    bool portraitMode = false;   // Android upright: big keys in rows, one page below
+    void layoutPortrait();
     /** Phone / tablet: scale the layout to the window it fills (called when that size is known or changes). */
     void fitToParent();
     float mobileScale = 1.0f;
