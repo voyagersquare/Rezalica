@@ -17,6 +17,25 @@ inline constexpr bool isMobile = false;
     - the touch keys: R-CLICK (the next tap is a right-click), CTRL and SHIFT (they stay on until tapped again). */
 namespace touch
 {
+    /** Phones / tablets: how big the whole interface is drawn (JUCE's global scale) and whether the compact
+        phone layout is used. Worked out from the screen size and FILE > Layout. */
+    struct MobileLayout
+    {
+        bool phone = false;
+        float scale = 1.0f;
+    };
+    inline MobileLayout& mobileLayout() { static MobileLayout m; return m; }
+
+    /** Applies the layout for a screen of w x h logical pixels (at scale 1). choice: "auto" / "full" / "compact". */
+    inline void chooseMobileLayout (float w, float h, const juce::String& choice)
+    {
+        const float lw = juce::jmax (w, h), lh = juce::jmin (w, h);   // (landscape)
+        auto& m = mobileLayout();
+        m.phone = choice == "compact" || (choice != "full" && lh < 520.0f);
+        m.scale = m.phone ? juce::jmin (1.0f, lh / 560.0f) : juce::jmin (1.0f, lw / 1400.0f, lh / 740.0f);
+        juce::Desktop::getInstance().setGlobalScaleFactor (m.scale);
+    }
+
     /** A right-click on the component under 'pos' (in 'root' coordinates). */
     inline void rightClickAt (juce::Component& root, juce::Point<int> pos)
     {

@@ -229,7 +229,6 @@ private:
     void layoutPhone();
     /** Phone / tablet: scale the layout to the window it fills (called when that size is known or changes). */
     void fitToParent();
-    void parentSizeChanged() override { fitToParent(); }
     float mobileScale = 1.0f;
     void setPhonePage (int page);
     juce::Rectangle<int> dockArea;

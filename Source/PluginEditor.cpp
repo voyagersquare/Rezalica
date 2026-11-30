@@ -635,18 +635,8 @@ RezalicaEditor::RezalicaEditor (RezalicaProcessor& p)
     if constexpr (rz::isMobile)
     {
         // a tablet / phone: the whole desktop layout is scaled to fit the screen (landscape)
-        if (auto* d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
-        {
-            const float w = (float) juce::jmax (d->totalArea.getWidth(), d->totalArea.getHeight());
-            const float h = (float) juce::jmin (d->totalArea.getWidth(), d->totalArea.getHeight());
-            // a phone (short screen): the compact layout, a little bigger; a tablet: the whole desktop layout
-            if (h > 10.0f)
-            {
-                phoneMode = h < 520.0f;
-                mobileScale = phoneMode ? juce::jmin (1.0f, h / 560.0f) : juce::jmin (1.0f, w / 1400.0f, h / 740.0f);
-                setTransform (juce::AffineTransform::scale (mobileScale));
-            }
-        }
+        // (the app scaled the whole interface to the screen already - JUCE's global scale - and chose the layout)
+        phoneMode = rz::touch::mobileLayout().phone;
     }
     if (testPhone) phoneMode = true;
     {
@@ -1307,7 +1297,6 @@ void RezalicaEditor::showFileMenu()
             case 40: case 41: case 42:
                 rz::AppSettings::get().setValue ("mobileLayout", r == 40 ? "auto" : r == 41 ? "full" : "compact");
                 rz::AppSettings::get().saveIfNeeded();
-                safe->mobileScale = 0.0f;   // (forces the new layout)
                 safe->fitToParent();
                 break;
             default: break;
@@ -2493,16 +2482,14 @@ void RezalicaEditor::layoutComponents()
 //==============================================================================
 void RezalicaEditor::fitToParent()
 {
+    // FILE > Layout changed: a new global scale and layout for the same screen
     if constexpr (! rz::isMobile) return;
-    auto* p = getParentComponent();
-    if (p == nullptr || p->getWidth() < 50 || p->getHeight() < 50) return;
-    const float pw = (float) p->getWidth(), ph = (float) p->getHeight();
-    // FILE > Layout: AUTO (phone = compact, tablet = full), or chosen
-    const auto choice = rz::AppSettings::get().getValue ("mobileLayout", "auto");
-    const bool phone = choice == "compact" || (choice != "full" && juce::jmin (pw, ph) < 520.0f);
-    const float scale = phone ? juce::jmin (1.0f, ph / 560.0f) : juce::jmin (1.0f, pw / 1400.0f, ph / 740.0f);
-    const auto logical = juce::Rectangle<int> (juce::roundToInt (pw / scale), juce::roundToInt (ph / scale));
-    if (phone == phoneMode && std::abs (scale - mobileScale) < 1.0e-4f && getLocalBounds() == logical) return;
+    auto* d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay();
+    if (d == nullptr) return;
+    const float oldScale = rz::touch::mobileLayout().scale;
+    rz::touch::chooseMobileLayout ((float) d->totalArea.getWidth() * oldScale, (float) d->totalArea.getHeight() * oldScale,
+                                   rz::AppSettings::get().getValue ("mobileLayout", "auto"));
+    const bool phone = rz::touch::mobileLayout().phone;
     if (phoneMode && ! phone)
     {
         // back to the full layout: everything the pages had hidden shows again (the dock hides its part itself)
@@ -2520,10 +2507,7 @@ void RezalicaEditor::fitToParent()
         }
     }
     phoneMode = phone;
-    mobileScale = scale;
     for (auto* b : { &phonePadsButton, &phoneEditButton, &phoneMixButton }) b->setVisible (phoneMode);
-    setTransform (juce::AffineTransform::scale (scale));
-    setBounds (logical);
     resized();
     repaint();
 }

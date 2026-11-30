@@ -9,6 +9,8 @@
 #if JucePlugin_Build_Standalone
 #include <juce_audio_plugin_client/Standalone/juce_StandaloneFilterWindow.h>
 #include "BinaryData.h"
+#include "TouchSupport.h"
+#include "AppSettings.h"
 
 extern std::function<void (std::function<void()>)> rezalicaConfirmQuit; // set by the editor (PluginEditor.cpp)
 
@@ -64,6 +66,14 @@ public:
             pluginHolder = createPluginHolder();
             return;
         }
+       #if JUCE_ANDROID || JUCE_IOS
+        // the whole interface scaled to the screen (and the phone / tablet layout), before any window opens
+        if (auto* d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
+        {
+            const auto choice = rz::AppSettings::get().getValue ("mobileLayout", "auto");
+            rz::touch::chooseMobileLayout ((float) d->totalArea.getWidth(), (float) d->totalArea.getHeight(), choice);
+        }
+       #endif
        #if JUCE_ANDROID
         // reading audio files from the storage (Android 13+: "music and audio"; older: storage) and the microphone
         juce::RuntimePermissions::request (juce::RuntimePermissions::readMediaAudio, [] (bool) {});
@@ -74,6 +84,11 @@ public:
         mainWindow = std::make_unique<RezalicaWindow> (getApplicationName(),
                                                                      juce::LookAndFeel::getDefaultLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId),
                                                                      createPluginHolder());
+       #if JUCE_ANDROID || JUCE_IOS
+        mainWindow->setVisible (true);   // (no splash on a phone / tablet: the window shows right away)
+        juce::Desktop::getInstance().setScreenSaverEnabled (false);
+        return;
+       #endif
         // the main window opens when the splash screen has been shown (about 2 s)
         juce::Component::SafePointer<juce::Component> w (mainWindow.get());
         juce::Timer::callAfterDelay (splash != nullptr ? 2000 : 0, [w]
@@ -143,7 +158,12 @@ private:
     std::unique_ptr<juce::StandalonePluginHolder> createPluginHolder()
     {
         const juce::Array<juce::StandalonePluginHolder::PluginInOuts> channelConfig;
-        return std::make_unique<juce::StandalonePluginHolder> (appProperties.getUserSettings(), false, juce::String{}, nullptr, channelConfig, false);
+       #if JUCE_ANDROID || JUCE_IOS
+        constexpr bool autoOpenMidiDevices = true;   // (USB MIDI controllers on a phone / tablet)
+       #else
+        constexpr bool autoOpenMidiDevices = false;
+       #endif
+        return std::make_unique<juce::StandalonePluginHolder> (appProperties.getUserSettings(), false, juce::String{}, nullptr, channelConfig, autoOpenMidiDevices);
     }
 
     /** Scan mode: describe the plug-ins in one file, write them as XML, quit (exit code 0 = done). */
