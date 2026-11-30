@@ -13,7 +13,7 @@ class PlatterView : public juce::Component,
                     public juce::FileDragAndDropTarget
 {
 public:
-    explicit PlatterView (RezalicaProcessor& p) : processor (p) {}
+    explicit PlatterView (RezalicaProcessor& p) : processor (p) { getProperties().set ("rzHoldGesture", true); /* touch: no long-press right-click here */ }
 
     void paint (juce::Graphics&) override;
     void mouseDown (const juce::MouseEvent&) override;
@@ -54,7 +54,7 @@ private:
 class DeckWaveView : public juce::Component
 {
 public:
-    explicit DeckWaveView (RezalicaProcessor& p) : processor (p) {}
+    explicit DeckWaveView (RezalicaProcessor& p) : processor (p) { getProperties().set ("rzHoldGesture", true); /* touch: no long-press right-click here */ }
     void paint (juce::Graphics&) override;
     void mouseDown (const juce::MouseEvent&) override;
     void mouseDrag (const juce::MouseEvent& e) override { mouseDown (e); }

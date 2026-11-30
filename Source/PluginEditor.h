@@ -11,6 +11,7 @@
 #include "SceneWindow.h"
 #include "DeckPanel.h"
 #include "LevelerPanel.h"
+#include "TouchSupport.h"
 #include "MidiControl.h"
 #include "ToolWindows.h"
 #include "AppSettings.h"
@@ -212,6 +213,9 @@ private:
     std::unique_ptr<rz::ScenePanel> dockedSong;
     std::unique_ptr<rz::DeckPanel> dockedDeck;
     std::unique_ptr<rz::LevelerPanel> dockedLeveler;
+    // touch screens (Android): long press = right-click, the R-CLICK / CTRL / SHIFT keys
+    std::unique_ptr<rz::touch::LongPress> longPress;
+    std::unique_ptr<rz::touch::TouchKeys> touchKeys;
     juce::Rectangle<int> dockArea;
     std::vector<juce::Component*> hiddenByDock;
     void showDock (int view);

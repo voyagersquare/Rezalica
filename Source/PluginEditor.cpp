@@ -218,7 +218,7 @@ RezalicaEditor::RezalicaEditor (RezalicaProcessor& p)
             if (! anyOn)
                 for (auto& d : inputs) dm.setMidiInputDeviceEnabled (d.identifier, true);
         }
-    if (isStandalone)
+    if (isStandalone && ! rz::isMobile)
     {
         // a quick look for newly installed plug-ins a few seconds after the start (only new / changed files are loaded)
         juce::Component::SafePointer<RezalicaEditor> safeScan (this);
@@ -627,8 +627,23 @@ RezalicaEditor::RezalicaEditor (RezalicaProcessor& p)
     // the selected pad's own effects (6 slots), next to its knobs
     padFx = std::make_unique<rz::MixerPanel> (processor, rz::padChainBase + processor.selectedPad.load());
     addAndMakeVisible (*padFx);
-    fxTitle.setText ("MIXER   BUS A-D are sends: the fader = effect amount   drag effects from BROWSER > EFFECTS", juce::dontSendNotification);
+    fxTitle.setText (rz::isMobile ? "MIXER   BUS A-D are sends: the fader = effect amount"
+                                  : "MIXER   BUS A-D are sends: the fader = effect amount   drag effects from BROWSER > EFFECTS", juce::dontSendNotification);
 
+    if constexpr (rz::isMobile)
+    {
+        // a tablet / phone: the whole desktop layout is scaled to fit the screen (landscape)
+        if (auto* d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
+        {
+            const float w = (float) juce::jmax (d->totalArea.getWidth(), d->totalArea.getHeight());
+            const float h = (float) juce::jmin (d->totalArea.getWidth(), d->totalArea.getHeight());
+            const float scale = juce::jmin (1.0f, w / 1400.0f, h / 740.0f);
+            setTransform (juce::AffineTransform::scale (scale));
+        }
+        longPress = std::make_unique<rz::touch::LongPress> (*this);
+        touchKeys = std::make_unique<rz::touch::TouchKeys> (*this);
+        addAndMakeVisible (*touchKeys);
+    }
     setSize (isStandalone ? 1530 : 1240, isStandalone ? 784 : 772);
     if (isStandalone)
     {
@@ -782,7 +797,7 @@ void RezalicaEditor::refreshFxControls()
     delayDivBox.setSelectedId (fx.delayDiv.load() + 1, juce::dontSendNotification);
     filterTypeBox.setSelectedId (fx.filterType.load() + 1, juce::dontSendNotification);
     timeKnob.setEnabled (fx.delayDiv.load() == 0);
-    fxTitle.setText ("MIXER   drag effects from BROWSER > EFFECTS into the slots", juce::dontSendNotification);
+    fxTitle.setText (rz::isMobile ? "MIXER" : "MIXER   drag effects from BROWSER > EFFECTS into the slots", juce::dontSendNotification);
 }
 
 //==============================================================================
@@ -2219,6 +2234,7 @@ void RezalicaEditor::layoutComponents()
             put (fileButton, 38);
             put (browserButton, 64);
             put (midiButton, midiControl != nullptr && midiControl->isLearnMode() ? 86 : 44);
+            if (touchKeys != nullptr) put (*touchKeys, 170, 6);
             putRight (pianoRollButton, 74);
             putRight (seqButton, 62);
             putRight (sceneButton, 48);

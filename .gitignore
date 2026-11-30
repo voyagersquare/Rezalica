@@ -3,3 +3,5 @@ build-*/
 .vs/
 .vscode/
 *.user
+JUCE
+android/Builds/

@@ -2,6 +2,7 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "LookAndFeel.h"
+#include "TouchSupport.h"
 
 namespace rz
 {
@@ -33,7 +34,9 @@ public:
 
         g.setColour (busy ? juce::Colours::black : colours::text);
         g.setFont (juce::FontOptions (juce::jmin (13.0f, b.getHeight() * 0.5f), juce::Font::bold));
-        g.drawText (busy ? juce::String ("RENDERING...") : text, b.withTrimmedLeft (18.0f), juce::Justification::centred);
+        // (touch screens: there is nothing to drag to - a tap shares the file instead: Drive, mail, another app ...)
+        g.drawText (busy ? juce::String ("RENDERING...") : isMobile ? text.replace ("DRAG", "SHARE") : text,
+                    b.withTrimmedLeft (18.0f), juce::Justification::centred);
     }
 
     void mouseEnter (const juce::MouseEvent&) override { repaint(); }
@@ -43,6 +46,7 @@ public:
 
     void mouseDrag (const juce::MouseEvent& e) override
     {
+        if constexpr (isMobile) return;
         if (dragged || e.getDistanceFromDragStart() < 5)
             return;
         dragged = true;
@@ -55,7 +59,12 @@ public:
     {
         if (! dragged)
             if (auto f = make(); f.existsAsFile())
-                f.revealToUser();
+            {
+                if constexpr (isMobile)
+                    shareBox = juce::ContentSharer::shareFilesScoped ({ juce::URL (f) }, [] (bool, const juce::String&) {}, this);
+                else
+                    f.revealToUser();
+            }
         dragged = false;
     }
 
@@ -73,5 +82,6 @@ private:
     juce::String text;
     std::function<juce::File()> createFile;
     bool dragged = false, busy = false;
+    juce::ScopedMessageBox shareBox;
 };
 } // namespace rz

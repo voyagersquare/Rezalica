@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<JUCERPROJECT id="RzAnd1" name="Rezalica" projectType="audioplug" useAppConfig="0"
+              addUsingNamespaceToJuceHeader="0" jucerFormatVersion="1" version="0.3.2"
+              companyName="Rezalica" bundleIdentifier="com.rezalica.sampler"
+              pluginFormats="buildStandalone" pluginName="Rezalica" pluginDesc="Rezalica sampler"
+              pluginManufacturer="Rezalica" pluginManufacturerCode="Rzlc" pluginCode="Rz16"
+              pluginCharacteristicsValue="pluginIsSynth,pluginWantsMidiIn"
+              defines="JUCE_WEB_BROWSER=0&#10;JUCE_USE_CURL=0&#10;JUCE_MODAL_LOOPS_PERMITTED=1&#10;JUCE_PLUGINHOST_VST3=0&#10;JUCE_USE_CUSTOM_PLUGIN_STANDALONE_APP=1&#10;JUCE_USE_ANDROID_OBOE=1&#10;REZALICA_MOBILE=1"
+              cppLanguageStandard="17" displaySplashScreen="0">
+  <MAINGROUP id="RzMain" name="Rezalica">
+    <GROUP id="RzSrc" name="Source">
+      <FILE id="RzTch1" name="TouchSupport.h" compile="0" resource="0" file="../Source/TouchSupport.h"/>
+      <FILE id="9KRqdv" name="AppSettings.h" compile="0" resource="0" file="../Source/AppSettings.h"/>
+      <FILE id="X3HgvN" name="BankControls.h" compile="0" resource="0" file="../Source/BankControls.h"/>
+      <FILE id="AVcoqq" name="ComputerKeyboard.h" compile="0" resource="0"
+            file="../Source/ComputerKeyboard.h"/>
+      <FILE id="L2JIkO" name="DeckPanel.cpp" compile="1" resource="0" file="../Source/DeckPanel.cpp"/>
+      <FILE id="w0Tu8P" name="DeckPanel.h" compile="0" resource="0" file="../Source/DeckPanel.h"/>
+      <FILE id="W2zMil" name="DragExport.h" compile="0" resource="0" file="../Source/DragExport.h"/>
+      <FILE id="cCgi8L" name="ExportDialog.cpp" compile="1" resource="0"
+            file="../Source/ExportDialog.cpp"/>
+      <FILE id="FIuxgG" name="ExportDialog.h" compile="0" resource="0" file="../Source/ExportDialog.h"/>
+      <FILE id="M1t3aj" name="FxChain.h" compile="0" resource="0" file="../Source/FxChain.h"/>
+      <FILE id="n3Q80B" name="LedDisplay.h" compile="0" resource="0" file="../Source/LedDisplay.h"/>
+      <FILE id="jCMnbu" name="Leveler.h" compile="0" resource="0" file="../Source/Leveler.h"/>
+      <FILE id="sahvFS" name="LevelerPanel.cpp" compile="1" resource="0"
+            file="../Source/LevelerPanel.cpp"/>
+      <FILE id="6iO7Mm" name="LevelerPanel.h" compile="0" resource="0" file="../Source/LevelerPanel.h"/>
+      <FILE id="DTRlK1" name="LookAndFeel.h" compile="0" resource="0" file="../Source/LookAndFeel.h"/>
+      <FILE id="Lt4HPN" name="LoopbackCapture.cpp" compile="1" resource="0"
+            file="../Source/LoopbackCapture.cpp"/>
+      <FILE id="jp6byk" name="LoopbackCapture.h" compile="0" resource="0"
+            file="../Source/LoopbackCapture.h"/>
+      <FILE id="qX0yaF" name="MasterFx.h" compile="0" resource="0" file="../Source/MasterFx.h"/>
+      <FILE id="uMgD02" name="MetronomeControls.h" compile="0" resource="0"
+            file="../Source/MetronomeControls.h"/>
+      <FILE id="enYiDQ" name="MidiControl.cpp" compile="1" resource="0" file="../Source/MidiControl.cpp"/>
+      <FILE id="VNWeEO" name="MidiControl.h" compile="0" resource="0" file="../Source/MidiControl.h"/>
+      <FILE id="J8AOLc" name="Mixer.h" compile="0" resource="0" file="../Source/Mixer.h"/>
+      <FILE id="37WeHW" name="MixerPanel.cpp" compile="1" resource="0" file="../Source/MixerPanel.cpp"/>
+      <FILE id="udkONv" name="MixerPanel.h" compile="0" resource="0" file="../Source/MixerPanel.h"/>
+      <FILE id="6669wF" name="Mp3Writer.cpp" compile="1" resource="0" file="../Source/Mp3Writer.cpp"/>
+      <FILE id="F56Y1h" name="Mp3Writer.h" compile="0" resource="0" file="../Source/Mp3Writer.h"/>
+      <FILE id="Y1v7wE" name="PadButton.h" compile="0" resource="0" file="../Source/PadButton.h"/>
+      <FILE id="hueQFo" name="PianoRollWindow.cpp" compile="1" resource="0"
+            file="../Source/PianoRollWindow.cpp"/>
+      <FILE id="IrIIxA" name="PianoRollWindow.h" compile="0" resource="0"
+            file="../Source/PianoRollWindow.h"/>
+      <FILE id="l12UXk" name="PluginEditor.cpp" compile="1" resource="0"
+            file="../Source/PluginEditor.cpp"/>
+      <FILE id="QExvE4" name="PluginEditor.h" compile="0" resource="0" file="../Source/PluginEditor.h"/>
+      <FILE id="ZTfSQE" name="PluginHost.cpp" compile="1" resource="0" file="../Source/PluginHost.cpp"/>
+      <FILE id="VQgkJe" name="PluginHost.h" compile="0" resource="0" file="../Source/PluginHost.h"/>
+      <FILE id="i3PaQG" name="PluginProcessor.cpp" compile="1" resource="0"
+            file="../Source/PluginProcessor.cpp"/>
+      <FILE id="8FnwrS" name="PluginProcessor.h" compile="0" resource="0"
+            file="../Source/PluginProcessor.h"/>
+      <FILE id="SMbaHA" name="Recorder.h" compile="0" resource="0" file="../Source/Recorder.h"/>
+      <FILE id="G9XI9X" name="RezalicaApp.cpp" compile="1" resource="0" file="../Source/RezalicaApp.cpp"/>
+      <FILE id="MBddiZ" name="SamplerEngine.cpp" compile="1" resource="0"
+            file="../Source/SamplerEngine.cpp"/>
+      <FILE id="zuV0jf" name="SamplerEngine.h" compile="0" resource="0" file="../Source/SamplerEngine.h"/>
+      <FILE id="jlSRd3" name="Scales.h" compile="0" resource="0" file="../Source/Scales.h"/>
+      <FILE id="tVfLHo" name="SceneWindow.cpp" compile="1" resource="0" file="../Source/SceneWindow.cpp"/>
+      <FILE id="cpIxil" name="SceneWindow.h" compile="0" resource="0" file="../Source/SceneWindow.h"/>
+      <FILE id="ZuHFuQ" name="Sequencer.h" compile="0" resource="0" file="../Source/Sequencer.h"/>
+      <FILE id="wzVKXW" name="SequencerWindow.cpp" compile="1" resource="0"
+            file="../Source/SequencerWindow.cpp"/>
+      <FILE id="8Kyu4q" name="SequencerWindow.h" compile="0" resource="0"
+            file="../Source/SequencerWindow.h"/>
+      <FILE id="MGnsDE" name="StretchWindow.cpp" compile="1" resource="0"
+            file="../Source/StretchWindow.cpp"/>
+      <FILE id="GRn02H" name="StretchWindow.h" compile="0" resource="0" file="../Source/StretchWindow.h"/>
+      <FILE id="TpfPru" name="TimeStretch.h" compile="0" resource="0" file="../Source/TimeStretch.h"/>
+      <FILE id="KSPWeL" name="ToolWindows.cpp" compile="1" resource="0" file="../Source/ToolWindows.cpp"/>
+      <FILE id="PANKPE" name="ToolWindows.h" compile="0" resource="0" file="../Source/ToolWindows.h"/>
+      <FILE id="LwbSnE" name="TransportButton.h" compile="0" resource="0"
+            file="../Source/TransportButton.h"/>
+      <FILE id="eHGXSZ" name="Turntable.h" compile="0" resource="0" file="../Source/Turntable.h"/>
+      <FILE id="eRTshA" name="WaveformView.cpp" compile="1" resource="0"
+            file="../Source/WaveformView.cpp"/>
+      <FILE id="vlIjK8" name="WaveformView.h" compile="0" resource="0" file="../Source/WaveformView.h"/>
+    </GROUP>
+    <GROUP id="RzRes" name="Resources">
+      <FILE id="gifInF" name="PressStart2P-Regular.ttf" compile="0" resource="1"
+            file="../Resources/PressStart2P-Regular.ttf"/>
+      <FILE id="9Knz1j" name="GreatVibes-Regular.ttf" compile="0" resource="1"
+            file="../Resources/GreatVibes-Regular.ttf"/>
+      <FILE id="I7r4w0" name="RezalicaIcon.png" compile="0" resource="1"
+            file="../Resources/RezalicaIcon.png"/>
+      <FILE id="2PYo4O" name="RezalicaAppIcon.png" compile="0" resource="1"
+            file="../Resources/RezalicaAppIcon.png"/>
+    </GROUP>
+  </MAINGROUP>
+  <MODULES>
+    <MODULE id="juce_audio_basics" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_audio_devices" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_audio_formats" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_audio_plugin_client" showAllCode="1" useLocalCopy="0"
+            useGlobalPath="0"/>
+    <MODULE id="juce_audio_processors" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_audio_utils" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_core" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_data_structures" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_dsp" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_events" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_graphics" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_gui_basics" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_gui_extra" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+  </MODULES>
+  <EXPORTFORMATS>
+    <ANDROIDSTUDIO targetFolder="Builds/Android" androidMinimumSDK="26" androidTargetSDK="35"
+                   androidScreenOrientation="landscape" microphonePermissionNeeded="1"
+                   androidReadMediaAudioPermission="1" androidReadMediaImagesPermission="0"
+                   androidReadMediaVideoPermission="0" androidInternetNeeded="0"
+                   androidEnableContentSharing="1" androidBluetoothScanNeeded="0"
+                   androidBluetoothAdvertiseNeeded="0" androidBluetoothConnectNeeded="0"
+                   androidVersionCode="32" bigIcon="2PYo4O" smallIcon="2PYo4O">
+      <CONFIGURATIONS>
+        <CONFIGURATION isDebug="0" name="Release" optimisation="3" androidArchitectures="arm64-v8a armeabi-v7a x86_64"/>
+      </CONFIGURATIONS>
+      <MODULEPATHS>
+        <MODULEPATH id="juce_audio_basics" path="../JUCE/modules"/>
+        <MODULEPATH id="juce_audio_devices" path="../JUCE/modules"/>
+        <MODULEPATH id="juce_audio_formats" path="../JUCE/modules"/>
+        <MODULEPATH id="juce_audio_plugin_client" path="../JUCE/modules"/>
+        <MODULEPATH id="juce_audio_processors" path="../JUCE/modules"/>
+        <MODULEPATH id="juce_audio_utils" path="../JUCE/modules"/>
+        <MODULEPATH id="juce_core" path="../JUCE/modules"/>
+        <MODULEPATH id="juce_data_structures" path="../JUCE/modules"/>
+        <MODULEPATH id="juce_dsp" path="../JUCE/modules"/>
+        <MODULEPATH id="juce_events" path="../JUCE/modules"/>
+        <MODULEPATH id="juce_graphics" path="../JUCE/modules"/>
+        <MODULEPATH id="juce_gui_basics" path="../JUCE/modules"/>
+        <MODULEPATH id="juce_gui_extra" path="../JUCE/modules"/>
+      </MODULEPATHS>
+    </ANDROIDSTUDIO>
+  </EXPORTFORMATS>
+  <JUCEOPTIONS JUCE_STRICT_REFCOUNTEDPOINTER="1"/>
+</JUCERPROJECT>

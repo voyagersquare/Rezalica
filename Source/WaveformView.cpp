@@ -5,6 +5,7 @@ namespace rz
 {
 WaveformView::WaveformView (RezalicaProcessor& p) : processor (p)
 {
+    getProperties().set ("rzHoldGesture", true); /* touch: no long-press right-click here */
     setWantsKeyboardFocus (false);
 
     // the level meters in the top strip (the zoom slider is gone: the mouse wheel zooms)

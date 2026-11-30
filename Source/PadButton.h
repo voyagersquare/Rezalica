@@ -3,6 +3,7 @@
 #include "PluginProcessor.h"
 #include "LookAndFeel.h"
 #include "Mixer.h"
+#include "TouchSupport.h"
 
 namespace rz
 {
@@ -233,8 +234,9 @@ private:
             m.addItem (31, "Deselect");
             m.addSeparator();
         }
+        if (! isMobile || processor.padHasInstrument (index) || processor.isInstrumentPending (index))
         {
-            // VST instruments
+            // VST instruments (none on Android)
             const bool hasInst = processor.padHasInstrument (index);
             juce::PopupMenu inst;
             instrumentChoices = processor.pluginHost->getInstruments();

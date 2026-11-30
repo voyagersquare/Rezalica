@@ -15,6 +15,7 @@ constexpr float minNoteLength = 0.05f;
 //==============================================================================
 PianoRollEditor::PianoRollEditor (RezalicaProcessor& p) : processor (p)
 {
+    getProperties().set ("rzHoldGesture", true); /* touch: no long-press right-click here */
     setWantsKeyboardFocus (true);
     computerKeys.noteFilter = [this] (int n) { return toScale (n); }; // with a scale the keys play only its notes
     for (auto* s : { &hScroll, &vScroll })

@@ -1,4 +1,5 @@
 #include "ToolWindows.h"
+#include "TouchSupport.h"
 #include "AppSettings.h"
 
 namespace rz
@@ -679,6 +680,13 @@ void BrowserPanel::fillPlaces()
             add (juce::String (juce::CharPointer_UTF8 ("\xe2\x98\x85 ")) + juce::File (f).getFileName(), juce::File (f));
         places.addSeparator();
     }
+   #if JUCE_ANDROID
+    // the phone / tablet storage (audio files can be read once Rezalica may read media)
+    add ("Internal storage", juce::File ("/storage/emulated/0"));
+    add ("Download", juce::File ("/storage/emulated/0/Download"));
+    add ("Music", juce::File ("/storage/emulated/0/Music"));
+    add ("Recordings", juce::File ("/storage/emulated/0/Recordings"));
+   #endif
     add ("Rezalica recordings", RezalicaProcessor::getRecordingFolder());
     add ("Music", juce::File::getSpecialLocation (juce::File::userMusicDirectory));
     add ("Desktop", juce::File::getSpecialLocation (juce::File::userDesktopDirectory));
@@ -862,10 +870,21 @@ void BrowserPanel::resized()
     auto b = getLocalBounds().reduced (10);
     {
         auto tabs = b.removeFromTop (26);
+        if constexpr (isMobile)
+        {
+            // no VST plug-ins on Android: only the sample browser
+            filesTab.setBounds (tabs);
+            pluginsTab.setVisible (false);
+            instrumentsTab.setVisible (false);
+            b.removeFromTop (6);
+        }
+        else
+        {
         const int w = tabs.getWidth() - 6;
         filesTab.setBounds (tabs.removeFromLeft (w * 27 / 100)); tabs.removeFromLeft (3);
         pluginsTab.setBounds (tabs.removeFromLeft (w * 33 / 100)); tabs.removeFromLeft (3);
         instrumentsTab.setBounds (tabs);
+        }
         b.removeFromTop (6);
     }
     if (pluginsTab.getToggleState() || instrumentsTab.getToggleState())

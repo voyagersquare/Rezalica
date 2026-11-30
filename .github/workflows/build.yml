@@ -62,3 +62,97 @@ jobs:
         with:
           name: Rezalica-Setup-Windows
           path: build/installer/*.exe
+
+  # Android (tablet / phone): the Projucer generates the Android Studio project from android/Rezalica.jucer,
+  # Gradle builds the APK; then the APK is started in an emulator (tablet and phone) for screenshots
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: JUCE 8.0.4
+        run: git clone --depth 1 --branch 8.0.4 https://github.com/juce-framework/JUCE.git JUCE
+
+      - name: Linux packages for the Projucer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libcurl4-openssl-dev libfreetype-dev libfontconfig1-dev \
+            libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev \
+            libgtk-3-dev libwebkit2gtk-4.1-dev mesa-common-dev libgl1-mesa-dev xvfb
+
+      - name: Build the Projucer
+        run: |
+          cmake -S JUCE -B projucer-build -DJUCE_BUILD_EXTRAS=ON -DCMAKE_BUILD_TYPE=Release
+          cmake --build projucer-build --target Projucer --parallel
+
+      - name: Generate the Android project
+        run: xvfb-run -a projucer-build/extras/Projucer/Projucer_artefacts/Release/Projucer --resave android/Rezalica.jucer
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Android NDK
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;26.2.11394342" "platforms;android-35" "build-tools;35.0.0" "cmake;3.22.1" > /dev/null
+
+      # the signing key: the same one every time (kept in the cache, or the ANDROID_KEYSTORE_B64 secret),
+      # so a new version installs over the old one without losing anything
+      - name: Signing key from the cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: rezalica-android-keystore-v1
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          mkdir -p ~/.android
+          if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore; fi
+          if [ ! -f ~/.android/debug.keystore ]; then
+            keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey \
+              -keypass android -keyalg RSA -keysize 2048 -validity 20000 -dname "CN=Rezalica,O=Rezalica,C=HR"
+          fi
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.14.3
+
+      - name: Build the APK
+        working-directory: android/Builds/Android
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          gradle assembleRelease --no-daemon
+          mkdir -p ../../../apk
+          cp app/build/outputs/apk/*/release/*.apk ../../../apk/Rezalica-Android-0.3.2.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rezalica-Android-APK
+          path: apk/*.apk
+
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Emulator screenshots (tablet 1340 x 800, phone 2400 x 1080)
+        uses: reactivecircus/android-emulator-runner@v2
+        continue-on-error: true
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash android/emulator-screenshots.sh apk/Rezalica-Android-0.3.2.apk screenshots
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rezalica-Android-Screenshots
+          path: screenshots/
+          if-no-files-found: ignore

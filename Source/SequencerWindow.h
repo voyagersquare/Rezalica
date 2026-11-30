@@ -14,7 +14,7 @@ namespace rz
 class SequencerGrid : public juce::Component
 {
 public:
-    explicit SequencerGrid (RezalicaProcessor& p) : processor (p) { setWantsKeyboardFocus (false); }
+    explicit SequencerGrid (RezalicaProcessor& p) : processor (p) { setWantsKeyboardFocus (false); getProperties().set ("rzHoldGesture", true); /* touch: no long-press right-click here */ }
 
     void paint (juce::Graphics&) override;
     void mouseDown (const juce::MouseEvent&) override;

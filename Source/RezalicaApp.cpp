@@ -60,6 +60,12 @@ public:
             pluginHolder = createPluginHolder();
             return;
         }
+       #if JUCE_ANDROID
+        // reading audio files from the storage (Android 13+: "music and audio"; older: storage) and the microphone
+        juce::RuntimePermissions::request (juce::RuntimePermissions::readMediaAudio, [] (bool) {});
+        juce::RuntimePermissions::request (juce::RuntimePermissions::readExternalStorage, [] (bool) {});
+        juce::RuntimePermissions::request (juce::RuntimePermissions::recordAudio, [] (bool) {});
+       #endif
         showSplash();
         mainWindow = std::make_unique<RezalicaWindow> (getApplicationName(),
                                                                      juce::LookAndFeel::getDefaultLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId),

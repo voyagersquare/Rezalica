@@ -20,7 +20,8 @@ public:
     struct PanelKnob : public juce::Component, public juce::SettableTooltipClient
     {
         enum Style { big, pointer };
-        PanelKnob (Style s, float lo, float hi, float def, int detents = 0) : style (s), minV (lo), maxV (hi), defV (def), steps (detents) {}
+        PanelKnob (Style s, float lo, float hi, float def, int detents = 0) : style (s), minV (lo), maxV (hi), defV (def), steps (detents)
+        { getProperties().set ("rzHoldGesture", true); /* touch: no long-press right-click here */ }
         void paint (juce::Graphics&) override;
         void mouseDown (const juce::MouseEvent&) override;
         void mouseDrag (const juce::MouseEvent&) override;
