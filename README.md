@@ -370,7 +370,9 @@ Gumb **DECK** (uz SONG) otvara gramofon u donjem dijelu prozora.
   Androidov izbornik datoteka (i Drive i sl.) – odabrana datoteka se kopira u *Rezalica/Imported*.
   **Spremanje** projekta i izvoz traže samo ime (mape *Rezalica/Projects* i *Rezalica/Export*); *Open Project* nudi popis
   spremljenih projekata ili uvoz s uređaja. Izvezena pjesma, **SHARE MIDI / SHARE WAV** (umjesto DRAG) – dijele se preko
-  Androida (Drive, mail, druga aplikacija).
+  Androida (Drive, mail, druga aplikacija). Na Androidu nema DRAG MIDI / DRAG WAV. **MP3** sampleovi rade (JUCE MP3 dekoder).
+- BROWSER: **dodir na datoteku je pušta** (svaki put), dvostruki dodir je učita. Gornji **X CLOSE** (i tipka **HOME**) zatvara
+  bilo koji otvoreni prozor i vraća na početni zaslon (valni oblik + padovi).
 - **Uspravni raspored** (tablet i mobitel): veliki gumbi u redovima gore (transport i tempo, FILE / BROWSER / MIDI / UNDO / REDO,
   R-CLICK / CTRL / SHIFT, SAMPLING / LAZY CHOP, chop i count-in), ispod stranice **PADS** (manji valni oblik + veliki padovi 4×4),
   **EDIT** (valni oblik, gumbi pada u dva reda, tipke, EFFECTS), **MIX**, a LEVELER, DECK, SONG, STEP SEQ, PIANO ROLL i BROWSER
@@ -384,7 +386,7 @@ Gumb **DECK** (uz SONG) otvara gramofon u donjem dijelu prozora.
 
 1. Na GitHubu otvori **Actions**, pa zadnji uspješni **Build**.
 2. Pod **Artifacts** preuzmi `Rezalica-Setup-Windows` i raspakiraj ga.
-3. Pokreni `Rezalica-Setup-0.3.2.exe`. Instalacija stavlja program u `Program Files\Rezalica`,
+3. Pokreni `Rezalica-Setup-0.3.3.exe`. Instalacija stavlja program u `Program Files\Rezalica`,
    dodaje ga u Start izbornik i (ako je kvačica uključena) ikonu na radnu površinu.
 4. Deinstalacija: *Postavke > Aplikacije* ili *Upravljačka ploča > Programi*.
 

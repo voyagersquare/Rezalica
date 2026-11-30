@@ -655,7 +655,12 @@ RezalicaEditor::RezalicaEditor (RezalicaProcessor& p)
                 addChildComponent (*b);
                 b->setVisible (phoneMode);
             }
-            phonePadsButton.setTooltip ("The sample and the pads");
+            phonePadsButton.setTooltip ("HOME: the sample and the pads (closes any open window)");
+            closePageButton.setWantsKeyboardFocus (false);
+            closePageButton.setTooltip ("Close this window (back to HOME)");
+            closePageButton.setColour (juce::TextButton::buttonColourId, juce::Colour (0xffe0413a));
+            closePageButton.onClick = [this] { setPhonePage (phonePads); };
+            addChildComponent (closePageButton);
             phoneEditButton.setTooltip ("The selected pad: sample, knobs, keys and its EFFECTS");
             phoneMixButton.setTooltip ("The mixer: BUS A-D and MASTER");
         }
@@ -2618,9 +2623,22 @@ void RezalicaEditor::layoutPortrait()
     {
         show (sampleGroup, false); show (stripGroup, false); show (padGroup, false); show (mixGroup, false);
         hiddenByDock.clear();
+        // a bar with the big X on top of the window: back to HOME
+        auto bar = b.removeFromTop (keyH);
+        b.removeFromTop (gap);
+        closePageButton.setVisible (true);
+        closePageButton.setBounds (bar.removeFromRight (170));
+        closePageButton.toFront (false);
         if (browsing) { browserArea = b; browserPanel->setBounds (b); }
         else          { dockArea = b; dockedPanel()->setBounds (b); }
         return;
+    }
+    closePageButton.setVisible (phonePage != phonePads);
+    if (phonePage != phonePads)
+    {
+        auto bar = b.removeFromTop (keyH);
+        b.removeFromTop (gap);
+        closePageButton.setBounds (bar.removeFromRight (170));
     }
 
     show (sampleGroup, phonePage != phoneMix);

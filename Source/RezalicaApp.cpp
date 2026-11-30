@@ -94,6 +94,27 @@ public:
        #if JUCE_ANDROID || JUCE_IOS
         mainWindow->setVisible (true);   // (no splash on a phone / tablet: the window shows right away)
         rz::mobileLog ("window visible " + mainWindow->getBounds().toString());
+        // the sound: a few seconds after the start the output must be open - if not, open it again output-only,
+        // and say so when that does not work either (instead of staying silent)
+        juce::Timer::callAfterDelay (3000, []
+        {
+            auto* holder = juce::StandalonePluginHolder::getInstance();
+            if (holder == nullptr) return;
+            auto& dm = holder->deviceManager;
+            if (dm.getCurrentAudioDevice() == nullptr)
+            {
+                rz::mobileLog ("no audio device - trying output only");
+                const auto err = dm.initialiseWithDefaultDevices (0, 2);
+                if (err.isNotEmpty()) rz::mobileLog ("audio: " + err);
+            }
+            if (auto* dev = dm.getCurrentAudioDevice())
+                rz::mobileLog ("audio: " + dm.getCurrentAudioDeviceType() + " / " + dev->getName() + " " + juce::String (dev->getCurrentSampleRate())
+                               + " Hz, " + juce::String (dev->getCurrentBufferSizeSamples()) + " samples, outputs "
+                               + juce::String (dev->getActiveOutputChannels().countNumberOfSetBits()));
+            else
+                juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Rezalica",
+                                                        "The sound output could not be opened.\nFILE > Audio Settings: choose the output device.");
+        });
         juce::Desktop::getInstance().setScreenSaverEnabled (false);
         return;
        #endif

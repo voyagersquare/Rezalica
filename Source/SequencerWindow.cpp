@@ -1,4 +1,5 @@
 #include "SequencerWindow.h"
+#include "TouchSupport.h"
 
 namespace rz
 {
@@ -511,10 +512,19 @@ void SequencerPanel::resized()
         bankRow.removeFromLeft (4);
     }
     bankRow.removeFromLeft (16);
-    dragMidiButton.setBounds (bankRow.removeFromLeft (110));
-    bankRow.removeFromLeft (6);
-    dragWavButton.setBounds (bankRow.removeFromLeft (110));
-    bankRow.removeFromLeft (16);
+    if (isMobile)
+    {
+        // (Android: nothing to drag the files to - no DRAG MIDI / DRAG WAV)
+        dragMidiButton.setVisible (false);
+        dragWavButton.setVisible (false);
+    }
+    else
+    {
+        dragMidiButton.setBounds (bankRow.removeFromLeft (110));
+        bankRow.removeFromLeft (6);
+        dragWavButton.setBounds (bankRow.removeFromLeft (110));
+        bankRow.removeFromLeft (16);
+    }
     metronome.setBounds (bankRow.removeFromLeft (136));
     followButton.setBounds (bankRow.removeFromRight (80));
     bankRow.removeFromRight (8);

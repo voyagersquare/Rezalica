@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <JUCERPROJECT id="RzAnd1" name="Rezalica" projectType="audioplug" useAppConfig="0"
-              addUsingNamespaceToJuceHeader="0" jucerFormatVersion="1" version="0.3.2"
+              addUsingNamespaceToJuceHeader="0" jucerFormatVersion="1" version="0.3.3"
               companyName="Rezalica" bundleIdentifier="com.rezalica.sampler"
               pluginFormats="buildStandalone" pluginName="Rezalica" pluginDesc="Rezalica sampler"
               pluginManufacturer="Rezalica" pluginManufacturerCode="Rzlc" pluginCode="Rz16"
               pluginCharacteristicsValue="pluginIsSynth,pluginWantsMidiIn"
-              defines="JUCE_WEB_BROWSER=0&#10;JUCE_USE_CURL=0&#10;JUCE_MODAL_LOOPS_PERMITTED=1&#10;JUCE_PLUGINHOST_VST3=0&#10;JUCE_USE_CUSTOM_PLUGIN_STANDALONE_APP=1&#10;JUCE_USE_ANDROID_OBOE=1&#10;REZALICA_MOBILE=1"
+              defines="JUCE_WEB_BROWSER=0&#10;JUCE_USE_CURL=0&#10;JUCE_MODAL_LOOPS_PERMITTED=1&#10;JUCE_PLUGINHOST_VST3=0&#10;JUCE_USE_CUSTOM_PLUGIN_STANDALONE_APP=1&#10;JUCE_USE_ANDROID_OBOE=1&#10;REZALICA_MOBILE=1&#10;JUCE_USE_MP3AUDIOFORMAT=1"
               cppLanguageStandard="17" displaySplashScreen="0">
   <MAINGROUP id="RzMain" name="Rezalica">
     <GROUP id="RzSrc" name="Source">
@@ -116,7 +116,7 @@
                    androidReadMediaVideoPermission="0" androidInternetNeeded="0"
                    androidEnableContentSharing="1" androidBluetoothScanNeeded="0"
                    androidBluetoothAdvertiseNeeded="0" androidBluetoothConnectNeeded="0"
-                   androidVersionCode="32" bigIcon="2PYo4O" smallIcon="2PYo4O" androidTheme="@android:style/Theme.NoTitleBar.Fullscreen">
+                   androidVersionCode="33" bigIcon="2PYo4O" smallIcon="2PYo4O" androidTheme="@android:style/Theme.NoTitleBar.Fullscreen">
       <CONFIGURATIONS>
         <CONFIGURATION isDebug="0" name="Release" optimisation="3" androidArchitectures="arm64-v8a armeabi-v7a x86_64"/>
       </CONFIGURATIONS>

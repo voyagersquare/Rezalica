@@ -657,7 +657,8 @@ void BrowserPanel::showPlugins (bool plugins)
         c->setVisible (plugins);
     helpLabel.setText (plugins ? (instrumentsShown() ? "Drag an instrument onto a pad (or right-click a pad > Load VST instrument)"
                                                      : "Drag an effect onto a mixer slot or a pad's EFFECTS slot")
-                               : "Click: preview   Double-click: load   Drag: onto a pad or the sample view", juce::dontSendNotification);
+                               : isMobile ? "Tap: play   Double-tap: load   Drag: onto a pad or the sample screen"
+                                          : "Click: preview   Double-click: load   Drag: onto a pad or the sample view", juce::dontSendNotification);
     changeListenerCallback (nullptr);
     resized();
 }
@@ -715,6 +716,8 @@ void BrowserPanel::setFolder (const juce::File& f)
 
 void BrowserPanel::fileClicked (const juce::File& f, const juce::MouseEvent& e)
 {
+    if (isMobile && ! e.mods.isPopupMenu() && f.existsAsFile())
+        processor.previewFile (f);   // touch: a tap plays the sample (again)
     if (e.mods.isPopupMenu())
         showItemMenu (f);
 }
@@ -789,6 +792,7 @@ void BrowserPanel::showFavoritesMenu()
 
 void BrowserPanel::selectionChanged()
 {
+    if constexpr (isMobile) return;   // (touch: every tap plays the file - see fileClicked)
     const auto f = list.getSelectedFile();
     if (autoPreview.getToggleState() && f.existsAsFile())
         processor.previewFile (f);
@@ -918,6 +922,7 @@ void BrowserPanel::resized()
     auto options = b.removeFromBottom (26);
     stopButton.setBounds (options.removeFromRight (70)); options.removeFromRight (6);
     autoPreview.setBounds (options);
+    if constexpr (isMobile) autoPreview.setVisible (false);   // (touch: a tap always plays)
     b.removeFromBottom (4);
     auto btns = b.removeFromBottom (30);
     loadButton.setBounds (btns.removeFromLeft (btns.getWidth() * 45 / 100)); btns.removeFromLeft (6);

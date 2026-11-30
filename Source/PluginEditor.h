@@ -225,7 +225,8 @@ private:
     bool phoneMode = false;
     enum PhonePage { phonePads = 0, phoneEdit, phoneMix };
     int phonePage = phonePads;
-    juce::TextButton phonePadsButton { "PADS" }, phoneEditButton { "EDIT" }, phoneMixButton { "MIX" };
+    juce::TextButton phonePadsButton { "HOME" }, phoneEditButton { "EDIT" }, phoneMixButton { "MIX" };
+    juce::TextButton closePageButton { "X   CLOSE" };   // back to HOME
     void layoutPhone();
     bool portraitMode = false;   // Android upright: big keys in rows, one page below
     void layoutPortrait();
