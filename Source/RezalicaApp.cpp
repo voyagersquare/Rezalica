@@ -74,14 +74,18 @@ public:
         mainWindow = std::make_unique<RezalicaWindow> (getApplicationName(),
                                                                      juce::LookAndFeel::getDefaultLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId),
                                                                      createPluginHolder());
-       #if JUCE_ANDROID
-        // the whole screen (no system bars) and the screen stays on while Rezalica runs
-        juce::Desktop::getInstance().setScreenSaverEnabled (false);
-        juce::Desktop::getInstance().setKioskModeComponent (mainWindow.get(), false);
-       #endif
         // the main window opens when the splash screen has been shown (about 2 s)
         juce::Component::SafePointer<juce::Component> w (mainWindow.get());
-        juce::Timer::callAfterDelay (splash != nullptr ? 2000 : 0, [w] { if (w != nullptr) { w->setVisible (true); w->toFront (true); } });
+        juce::Timer::callAfterDelay (splash != nullptr ? 2000 : 0, [w]
+        {
+            if (w == nullptr) return;
+            w->setVisible (true);
+            w->toFront (true);
+           #if JUCE_ANDROID
+            // the screen stays on while Rezalica runs
+            juce::Desktop::getInstance().setScreenSaverEnabled (false);
+           #endif
+        });
     }
 
     void shutdown() override

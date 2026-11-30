@@ -124,7 +124,8 @@ jobs:
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           gradle assembleRelease --no-daemon
           mkdir -p ../../../apk
-          cp app/build/outputs/apk/*/release/*.apk ../../../apk/Rezalica-Android-0.3.2.apk
+          VER=$(grep -oP 'project\(Rezalica VERSION \K[0-9.]+' ../../../CMakeLists.txt)
+          cp app/build/outputs/apk/*/release/*.apk ../../../apk/Rezalica-Android-$VER.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -147,7 +148,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash android/emulator-screenshots.sh apk/Rezalica-Android-0.3.2.apk screenshots
+          script: bash android/emulator-screenshots.sh "$(ls apk/*.apk | head -1)" screenshots
 
       - name: Upload screenshots
         if: always()

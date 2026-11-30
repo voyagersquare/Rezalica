@@ -1267,6 +1267,16 @@ void RezalicaEditor::showFileMenu()
     m.addItem (8, "Export Song as MIDI...");
     m.addSeparator();
     m.addItem (5, "Audio Settings...");
+    if (rz::isMobile)
+    {
+        // phones / tablets: the full desktop layout (smaller) or the compact one with pages (bigger)
+        juce::PopupMenu lm;
+        const auto choice = rz::AppSettings::get().getValue ("mobileLayout", "auto");
+        lm.addItem (40, "Automatic (phone: compact, tablet: full)", true, choice == "auto");
+        lm.addItem (41, "Full (everything at once, smaller)", true, choice == "full");
+        lm.addItem (42, "Compact (pages, bigger keys)", true, choice == "compact");
+        m.addSubMenu ("Layout", lm);
+    }
     if (processor.currentProjectFile.existsAsFile())
     {
         m.addSeparator();
@@ -1294,6 +1304,12 @@ void RezalicaEditor::showFileMenu()
             case 7: safe->exportSong (false); break;
             case 8: safe->exportSong (true); break;
             case 9: safe->showVersionsMenu(); break;
+            case 40: case 41: case 42:
+                rz::AppSettings::get().setValue ("mobileLayout", r == 40 ? "auto" : r == 41 ? "full" : "compact");
+                rz::AppSettings::get().saveIfNeeded();
+                safe->mobileScale = 0.0f;   // (forces the new layout)
+                safe->fitToParent();
+                break;
             default: break;
         }
     });
@@ -2481,10 +2497,28 @@ void RezalicaEditor::fitToParent()
     auto* p = getParentComponent();
     if (p == nullptr || p->getWidth() < 50 || p->getHeight() < 50) return;
     const float pw = (float) p->getWidth(), ph = (float) p->getHeight();
-    const bool phone = juce::jmin (pw, ph) < 520.0f;
+    // FILE > Layout: AUTO (phone = compact, tablet = full), or chosen
+    const auto choice = rz::AppSettings::get().getValue ("mobileLayout", "auto");
+    const bool phone = choice == "compact" || (choice != "full" && juce::jmin (pw, ph) < 520.0f);
     const float scale = phone ? juce::jmin (1.0f, ph / 560.0f) : juce::jmin (1.0f, pw / 1400.0f, ph / 740.0f);
     const auto logical = juce::Rectangle<int> (juce::roundToInt (pw / scale), juce::roundToInt (ph / scale));
     if (phone == phoneMode && std::abs (scale - mobileScale) < 1.0e-4f && getLocalBounds() == logical) return;
+    if (phoneMode && ! phone)
+    {
+        // back to the full layout: everything the pages had hidden shows again (the dock hides its part itself)
+        for (auto* c : std::initializer_list<juce::Component*> { &waveform, &warpButton, &stretchButton, &trimButton, &renderButton,
+                                                                  &clearPadButton, &sliceCountLabel })
+            c->setVisible (true);
+        for (auto& pd : pads) pd->setVisible (true);
+        for (auto& bb : bankButtons) bb.setVisible (true);
+        if (dockedPanel() == nullptr)
+            for (auto* c : stripAndFxComponents()) if (c != nullptr) c->setVisible (true);
+        else
+        {
+            hiddenByDock.clear();
+            for (auto* c : stripAndFxComponents()) if (c != nullptr) { c->setVisible (false); hiddenByDock.push_back (c); }
+        }
+    }
     phoneMode = phone;
     mobileScale = scale;
     for (auto* b : { &phonePadsButton, &phoneEditButton, &phoneMixButton }) b->setVisible (phoneMode);
