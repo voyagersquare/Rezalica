@@ -9,6 +9,9 @@
 #if JucePlugin_Build_Standalone
 #include <juce_audio_plugin_client/Standalone/juce_StandaloneFilterWindow.h>
 #include "BinaryData.h"
+#if JUCE_ANDROID
+namespace juce { int getAndroidSDKVersion(); }   // (JUCE's, from its Android helpers)
+#endif
 #include "TouchSupport.h"
 #include "AppSettings.h"
 
@@ -80,7 +83,8 @@ public:
        #if JUCE_ANDROID
         // reading audio files from the storage (Android 13+: "music and audio"; older: storage) and the microphone
         juce::RuntimePermissions::request (juce::RuntimePermissions::readMediaAudio, [] (bool) {});
-        juce::RuntimePermissions::request (juce::RuntimePermissions::readExternalStorage, [] (bool) {});
+        if (juce::getAndroidSDKVersion() < 33)   // (Android 12 and older: storage; 13+: "music and audio" above)
+            juce::RuntimePermissions::request (juce::RuntimePermissions::readExternalStorage, [] (bool) {});
         juce::RuntimePermissions::request (juce::RuntimePermissions::recordAudio, [] (bool) {});
        #endif
         showSplash();

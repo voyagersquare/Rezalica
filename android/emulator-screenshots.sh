@@ -21,9 +21,9 @@ shot() {   # name width height density
   grep -E " JUCE|Rezalica:" "$OUT/$1-log.txt" | tail -60
   echo "--- app lines:"
   grep -v "Access denied" "$OUT/$1-log.txt" | grep -i -E "rezalica|juce|libjuce_jni|F DEBUG|E AndroidRuntime" | tail -120
-  if command -v convert > /dev/null; then convert "$OUT/$1.png" -resize 1000x1000 -quality 80 "$OUT/$1-small.jpg"; else cp "$OUT/$1.png" "$OUT/$1-small.jpg"; fi
+  if command -v convert > /dev/null; then convert "$OUT/$1.png" -resize 1200x1200 -quality 70 "$OUT/$1-small.jpg"; else cp "$OUT/$1.png" "$OUT/$1-small.jpg"; fi
   echo "=== $1: screenshot base64 begin ==="
-  base64 -w 0 "$OUT/$1-small.jpg"; echo
+  base64 -w 800 "$OUT/$1-small.jpg"
   echo "=== $1: screenshot base64 end ==="
 }
 shot tablet-8.7in 1340 800 213
