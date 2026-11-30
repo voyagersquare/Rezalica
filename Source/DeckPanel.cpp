@@ -477,7 +477,7 @@ void DeckPanel::resized()
         b.removeFromBottom (gap);
         const int side = juce::jmin (b.getWidth(), b.getHeight());
         platter.setBounds (b.withSizeKeepingCentre (side, side));
-        auto row = [&rows] (std::initializer_list<juce::Component*> cs)
+        auto row = [&] (std::initializer_list<juce::Component*> cs)
         {
             auto r = rows.removeFromTop (rowH);
             rows.removeFromTop (gap);

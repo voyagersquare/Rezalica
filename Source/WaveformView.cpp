@@ -29,8 +29,9 @@ void WaveformView::resized()
         // IN and OUT side by side in the top strip, in the middle of the screen
         const auto a = waveArea();
         const int w = juce::roundToInt (a.getWidth() * 0.22f), h = 20, y = juce::roundToInt ((float) b.getY() + 3.0f);
-        inMeter.setBounds (juce::roundToInt (a.getX() + a.getWidth() * 0.31f), y, w, h);
-        outMeter.setBounds (juce::roundToInt (a.getX() + a.getWidth() * 0.56f), y, w, h);
+        const bool narrow = getWidth() < 520;   // (a phone held upright: the pad's name needs the left half)
+        inMeter.setBounds (juce::roundToInt (a.getX() + a.getWidth() * (narrow ? 0.5f : 0.31f)), y, narrow ? juce::roundToInt (a.getWidth() * 0.24f) : w, h);
+        outMeter.setBounds (juce::roundToInt (a.getX() + a.getWidth() * (narrow ? 0.75f : 0.56f)), y, narrow ? juce::roundToInt (a.getWidth() * 0.24f) : w, h);
     }
     auto a = waveArea().toNearestInt();
     scrollBar.setBounds (a.getX(), getHeight() - 12, a.getWidth(), 10);
