@@ -206,6 +206,6 @@ private:
 };
 } // namespace
 
-juce::JUCEApplicationBase* juce_CreateApplication();
-juce::JUCEApplicationBase* juce_CreateApplication() { return new RezalicaApp(); }
+// (JUCE's macro: on Android the function must have C linkage - JUCE finds it by name in the library)
+JUCE_CREATE_APPLICATION_DEFINE (RezalicaApp)
 #endif
