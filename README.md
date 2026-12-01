@@ -395,7 +395,7 @@ Gumb **DECK** (uz SONG) otvara gramofon u donjem dijelu prozora.
 
 1. Na GitHubu otvori **Actions**, pa zadnji uspješni **Build**.
 2. Pod **Artifacts** preuzmi `Rezalica-Setup-Windows` i raspakiraj ga.
-3. Pokreni `Rezalica-Setup-0.3.5.exe`. Instalacija stavlja program u `Program Files\Rezalica`,
+3. Pokreni `Rezalica-Setup-0.3.6.exe`. Instalacija stavlja program u `Program Files\Rezalica`,
    dodaje ga u Start izbornik i (ako je kvačica uključena) ikonu na radnu površinu.
 4. Deinstalacija: *Postavke > Aplikacije* ili *Upravljačka ploča > Programi*.
 
@@ -446,3 +446,8 @@ cmake --build build --config Release --target RezalicaTests
 ## Licenca
 
 Rezalica koristi [JUCE](https://juce.com). JUCE 8 je dostupan pod licencom AGPLv3 ili pod komercijalnom JUCE licencom.
+
+## DRAG MIDI / DRAG WAV
+
+- Uklonjeni iz STEP SEQ i PIANO ROLL. Za audio iz piano rolla koristi **BOUNCE TO PAD**, za cijelu pjesmu **FILE > Export Song**
+  (WAV / MP3 ili MIDI).

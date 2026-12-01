@@ -622,18 +622,10 @@ void SequencerPanel::resized()
         bankRow.removeFromLeft (4);
     }
     bankRow.removeFromLeft (16);
-    if (isMobile)
     {
-        // (Android: nothing to drag the files to - no DRAG MIDI / DRAG WAV)
+        // (no DRAG MIDI / DRAG WAV any more: BOUNCE TO PAD in the piano roll and FILE > Export Song instead)
         dragMidiButton.setVisible (false);
         dragWavButton.setVisible (false);
-    }
-    else
-    {
-        dragMidiButton.setBounds (bankRow.removeFromLeft (110));
-        bankRow.removeFromLeft (6);
-        dragWavButton.setBounds (bankRow.removeFromLeft (110));
-        bankRow.removeFromLeft (16);
     }
     metronome.setBounds (bankRow.removeFromLeft (136));
     followButton.setBounds (bankRow.removeFromRight (80));

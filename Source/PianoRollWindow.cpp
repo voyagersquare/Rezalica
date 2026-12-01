@@ -1628,18 +1628,10 @@ void PianoRollPanel::resized()
     redoButton.setBounds (row2.removeFromLeft (52)); row2.removeFromLeft (8);
     clearButton.setBounds (row2.removeFromLeft (62)); row2.removeFromLeft (4);
     copyNextButton.setBounds (row2.removeFromLeft (172)); row2.removeFromLeft (8);
-    if (touch::mobileLayout().portrait || isMobile)
     {
-        // (Android: nothing to drag the files to - no DRAG MIDI / DRAG WAV)
+        // (no DRAG MIDI / DRAG WAV any more: BOUNCE TO PAD and FILE > Export Song instead)
         dragWavButton.setVisible (false);
         dragMidiButton.setVisible (false);
-    }
-    else
-    {
-        dragWavButton.setBounds (row2.removeFromRight (98));
-        row2.removeFromRight (6);
-        dragMidiButton.setBounds (row2.removeFromRight (98));
-        row2.removeFromRight (8);
     }
     metronome.setBounds (row2.removeFromLeft (juce::jmin (116, row2.getWidth()))); row2.removeFromLeft (8);
     chordBox.setBounds (row2.removeFromLeft (juce::jmin (110, row2.getWidth()))); // MELODIC: the chord a drawn note makes
