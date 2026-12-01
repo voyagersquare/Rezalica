@@ -66,6 +66,8 @@ jobs:
   # Android (tablet / phone): the Projucer generates the Android Studio project from android/Rezalica.jucer,
   # Gradle builds the APK; then the APK is started in an emulator (tablet and phone) for screenshots
   android:
+    # only on request (Actions > Build > Run workflow): the Windows build is the one in use
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
