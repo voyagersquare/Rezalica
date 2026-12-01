@@ -170,10 +170,10 @@ i metronom ostaju u ritmu. Efekti se spremaju s projektom.
 
 ## Ekran s valnim oblikom prati padove
 
-- Kad udariš pad (mišem, MIDI kontrolerom ili tipkovnicom računala), ekran pokaže taj pad i **skoči / zumira na dio samplea koji
-  taj pad svira** (uz malo prostora lijevo i desno); pad koji svira cijeli sample pokazuje cijeli sample. Udarci iz STEP SEQ /
-  PIANO ROLL ga ne pomiču (da ekran ne skače dok pjesma svira). Odabir pada (za gumbe) i dalje mijenja samo klik na pad.
-- Kotačić miša i dalje zumira ručno; što je na ekranu piše dolje u sredini (ZOOM …).
+- Kad udariš pad (mišem, MIDI kontrolerom ili tipkovnicom računala), taj pad se **odabere** (gumbi, EFFECTS, valni oblik) i
+  **markeri skoče na njegov dio samplea** – bez zumiranja, cijeli sample ostaje vidljiv. Ako si sam zumirao, zum ostaje, a pogled
+  se pomakne da se vidi dio tog pada. Udarci iz STEP SEQ / PIANO ROLL ne mijenjaju odabir.
+- Kotačić miša zumira ručno; što je na ekranu piše dolje u sredini (ZOOM …).
 
 ## IN / OUT metri pada
 
@@ -417,7 +417,7 @@ Gumb **DECK** (uz SONG) otvara gramofon u donjem dijelu prozora.
 
 1. Na GitHubu otvori **Actions**, pa zadnji uspješni **Build**.
 2. Pod **Artifacts** preuzmi `Rezalica-Setup-Windows` i raspakiraj ga.
-3. Pokreni `Rezalica-Setup-0.3.8.exe`. Instalacija stavlja program u `Program Files\Rezalica`,
+3. Pokreni `Rezalica-Setup-0.3.9.exe`. Instalacija stavlja program u `Program Files\Rezalica`,
    dodaje ga u Start izbornik i (ako je kvačica uključena) ikonu na radnu površinu.
 4. Deinstalacija: *Postavke > Aplikacije* ili *Upravljačka ploča > Programi*.
 

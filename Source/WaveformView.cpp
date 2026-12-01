@@ -78,16 +78,15 @@ void WaveformView::setPad (int newPad, bool focus)
 
     if (focus && sample != nullptr && processor.getEngine().getPadSample (pad) == sample)
     {
-        // jump to the pad's part of the sample: the whole sample when it plays (almost) all of it
-        const double st = processor.getEngine().getPad (pad).start.load(), en = processor.getEngine().getPad (pad).end.load();
-        const double len = juce::jmax (0.0, en - st);
-        if (len > 0.0 && len < 0.85)
+        // no zooming: the markers jump to this pad's part of the sample; when zoomed in by hand,
+        // the zoom stays and the view only moves so the pad's part can be seen
+        if (viewLength < 0.999)
         {
-            const double margin = juce::jmax (len * 0.08, minViewLength() * 2.0);
-            setView (st - margin, len + 2.0 * margin);
+            const double st = processor.getEngine().getPad (pad).start.load(), en = processor.getEngine().getPad (pad).end.load();
+            if (st < viewStart || en > viewStart + viewLength)
+                setView (st - viewLength * 0.1, viewLength);
         }
-        else
-            setView (0.0, 1.0);
+        repaint();
         return;
     }
 

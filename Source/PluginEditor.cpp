@@ -999,12 +999,13 @@ void RezalicaEditor::timerCallback()
             if (! processor.getRecorder().isBusy() && ! processor.hasTake())
                 processor.startRecording (processor.armedRecordOptions);
         }
-        // (a pad played from MIDI / the computer keyboard does not take the selection: click a pad to select it -
-        //  but the sample view shows it, zoomed to its part of the sample)
+        // a pad played from MIDI / the computer keyboard is selected too (knobs, EFFECTS, the sample view zoomed to its part)
         else if (pad >= 0 && pad < rz::numPads && ! processor.isLazyChopActive())
         {
-            waveformPad = pad;
-            waveform.setPad (pad, true);
+            if (pad != processor.selectedPad.load())
+                selectPad (pad, false);
+            else
+                waveform.setPad (pad, true);
         }
     }
 
