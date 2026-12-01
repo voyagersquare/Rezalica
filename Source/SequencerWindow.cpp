@@ -111,6 +111,87 @@ private:
     juce::Label title, timingLabel, velocityLabel, hint;
     juce::Slider timing, velocity;
 };
+/** Pop-up for a pad's row (right-click on its name): the pad's VOLUME and PAN, the same as its GAIN / PAN knobs. */
+class PadMixPopup : public juce::Component
+{
+public:
+    PadMixPopup (RezalicaProcessor& p, int padIndex, std::function<void()> whenChanged)
+        : processor (p), pad (padIndex), onChange (std::move (whenChanged))
+    {
+        auto& ps = processor.getEngine().getPad (pad);
+        title.setText ("PAD " + padLabel (pad) + "   " + processor.getPadName (pad), juce::dontSendNotification);
+        title.setFont (juce::FontOptions (13.0f, juce::Font::bold));
+        title.setJustificationType (juce::Justification::centred);
+        addAndMakeVisible (title);
+        for (auto* l : { &volumeLabel, &panLabel })
+        {
+            l->setFont (juce::FontOptions (11.0f));
+            l->setColour (juce::Label::textColourId, colours::dim);
+            addAndMakeVisible (*l);
+        }
+        for (auto* s : { &volume, &pan })
+        {
+            s->setSliderStyle (juce::Slider::LinearHorizontal);
+            s->setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
+            s->setColour (juce::Slider::trackColourId, colours::accent.withAlpha (0.6f));
+            s->onDragStart = [this] { processor.pushUndo ("Pad volume / pan"); };
+            addAndMakeVisible (*s);
+        }
+        volume.setRange (-36.0, 12.0, 0.1);
+        volume.setSkewFactorFromMidPoint (-6.0);
+        volume.setDoubleClickReturnValue (true, 0.0);
+        volume.setValue (ps.gainDb.load(), juce::dontSendNotification);
+        volume.onValueChange = [this] { processor.getEngine().getPad (pad).gainDb = (float) volume.getValue(); this->changed(); };
+        pan.setRange (-1.0, 1.0, 0.01);
+        pan.setDoubleClickReturnValue (true, 0.0);
+        pan.setValue (ps.pan.load(), juce::dontSendNotification);
+        pan.onValueChange = [this] { processor.getEngine().getPad (pad).pan = (float) pan.getValue(); this->changed(); };
+        updateLabels();
+        setSize (300, 128);
+    }
+
+    void resized() override
+    {
+        auto b = getLocalBounds().reduced (10, 6);
+        title.setBounds (b.removeFromTop (20));
+        volumeLabel.setBounds (b.removeFromTop (18));
+        volume.setBounds (b.removeFromTop (24));
+        b.removeFromTop (4);
+        panLabel.setBounds (b.removeFromTop (18));
+        pan.setBounds (b.removeFromTop (24));
+    }
+
+    void paint (juce::Graphics& g) override
+    {
+        g.fillAll (colours::panel);
+        // centre mark of the PAN slider
+        auto t = pan.getBounds().toFloat();
+        g.setColour (colours::text.withAlpha (0.5f));
+        g.fillRect (t.getCentreX() - 0.5f, t.getY() - 2.0f, 1.0f, t.getHeight() + 4.0f);
+    }
+
+private:
+    void changed()
+    {
+        updateLabels();
+        processor.padsChanged.sendChangeMessage();   // (the GAIN / PAN knobs follow)
+        if (onChange) onChange();
+    }
+    void updateLabels()
+    {
+        volumeLabel.setText ("VOLUME:  " + juce::String (volume.getValue(), 1) + " dB", juce::dontSendNotification);
+        const int p = juce::roundToInt (pan.getValue() * 100.0);
+        panLabel.setText ("PAN:  " + (p == 0 ? juce::String ("centre") : juce::String (std::abs (p)) + (p < 0 ? " % left" : " % right")),
+                          juce::dontSendNotification);
+        repaint();
+    }
+
+    RezalicaProcessor& processor;
+    const int pad;
+    std::function<void()> onChange;
+    juce::Label title, volumeLabel, panLabel;
+    juce::Slider volume, pan;
+};
 } // namespace
 //==============================================================================
 int SequencerGrid::numSteps() const
@@ -161,7 +242,25 @@ void SequencerGrid::paint (juce::Graphics& g)
         g.drawText (padLabel (pad), label.reduced (6.0f, 0.0f), juce::Justification::centredLeft);
         g.setColour (dim);
         g.setFont (juce::FontOptions (juce::jmin (11.0f, rowH * 0.55f)));
-        g.drawText (processor.getPadName (pad), label.reduced (6.0f, 0.0f).withTrimmedLeft (30.0f), juce::Justification::centredLeft, true);
+        {
+            // the pad's volume / pan when not at their defaults (right-click the name to change them)
+            const auto& ps = processor.getEngine().getPad (pad);
+            const float db = ps.gainDb.load(), pn = ps.pan.load();
+            juce::String mix;
+            if (std::abs (db) > 0.05f) mix << (db > 0 ? "+" : "") << juce::String (db, 1) << " dB";
+            if (std::abs (pn) > 0.005f) mix << (mix.isEmpty() ? "" : " ") << (pn < 0 ? "L" : "R") << juce::roundToInt (std::abs (pn) * 100.0f);
+            auto nameArea = label.reduced (6.0f, 0.0f).withTrimmedLeft (30.0f);
+            if (mix.isNotEmpty())
+            {
+                g.setColour (juce::Colour (0xffffc94a));
+                g.setFont (juce::FontOptions (juce::jmin (10.0f, rowH * 0.5f), juce::Font::bold));
+                g.drawText (mix, nameArea, juce::Justification::centredRight, false);
+                nameArea.removeFromRight (juce::GlyphArrangement::getStringWidth (g.getCurrentFont(), mix) + 4.0f);
+                g.setColour (dim);
+                g.setFont (juce::FontOptions (juce::jmin (11.0f, rowH * 0.55f)));
+            }
+            g.drawText (processor.getPadName (pad), nameArea, juce::Justification::centredLeft, true);
+        }
 
         for (int s = firstStep; s < juce::jmin (steps, firstStep + visibleSteps()); ++s)
         {
@@ -210,6 +309,17 @@ void SequencerGrid::mouseDown (const juce::MouseEvent& e)
     int pad, step;
     if (! cellAt (e.getPosition(), pad, step))
     {
+        if (e.mods.isPopupMenu())
+        {
+            // right-click on a row label: the pad's VOLUME and PAN
+            auditionPad = -2;
+            juce::Component::SafePointer<SequencerGrid> safe (this);
+            const float rowH = (float) getHeight() / (float) padsPerBank;
+            auto label = juce::Rectangle<float> (0.0f, (float) (pad % padsPerBank) * rowH, (float) labelWidth - 4.0f, rowH).toNearestInt();
+            juce::CallOutBox::launchAsynchronously (std::make_unique<PadMixPopup> (processor, pad, [safe] { if (safe != nullptr) safe->repaint(); }),
+                                                    label, this);
+            return;
+        }
         // clicking a row label auditions that pad
         auditionPad = pad;
         processor.selectedPad = pad;
@@ -400,7 +510,7 @@ SequencerPanel::SequencerPanel (RezalicaProcessor& p)
     followButton.setTooltip ("Show the page that is playing");
     addAndMakeVisible (followButton);
 
-    infoLabel.setText ("Click = full / softer / softer / softest / off   Ctrl+click = timing (early / late) + velocity   "
+    infoLabel.setText ("Right-click a pad name = volume / pan   Click = full / softer / softer / softest / off   Ctrl+click = timing (early / late) + velocity   "
                        "Right-click/drag = erase   Click a pad name = audition",
                        juce::dontSendNotification);
     infoLabel.setColour (juce::Label::textColourId, colours::dim);

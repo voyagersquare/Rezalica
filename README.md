@@ -49,6 +49,8 @@
   - `SYNC HOST`: prati transport i tempo DAW-a, a bez toga ima vlastiti BPM i `PLAY`
   - `REC`: snima ono što sviraš na padovima izravno u pattern
   - **Klikanje po ćeliji mijenja jačinu (velocity)**: 1. klik = puno (127), 2. = tiše (96), 3. = još tiše (64), 4. = najtiše (32), 5. = briše korak. Bijeli stupić u ćeliji pokazuje jačinu.
+  - **Desni klik na ime pada** (A1, A2 … lijevo) otvara klizače **VOLUME** i **PAN** tog pada (isto što gumbi GAIN i PAN; dvoklik
+    vraća 0 dB / sredinu). Kad nisu na početnoj vrijednosti, pišu žuto uz ime pada. Lijevi klik na ime pušta zvuk.
   - **Ctrl + klik** na ćeliju otvara kliznik koji pomiče udarac **ispred grida (ranije) ili iza grida (kasnije)**, do pola koraka (prikazuje i ms) te kliznik za točnu jačinu. Pomaknuti korak ima žutu oznaku.
   - Shift+klik = puna jačina, desni klik ili povlačenje briše
 - Sve se sprema s projektom u DAW-u: padovi, postavke i patterni. Za samplove se pamti putanja do datoteke.
@@ -393,7 +395,7 @@ Gumb **DECK** (uz SONG) otvara gramofon u donjem dijelu prozora.
 
 1. Na GitHubu otvori **Actions**, pa zadnji uspješni **Build**.
 2. Pod **Artifacts** preuzmi `Rezalica-Setup-Windows` i raspakiraj ga.
-3. Pokreni `Rezalica-Setup-0.3.4.exe`. Instalacija stavlja program u `Program Files\Rezalica`,
+3. Pokreni `Rezalica-Setup-0.3.5.exe`. Instalacija stavlja program u `Program Files\Rezalica`,
    dodaje ga u Start izbornik i (ako je kvačica uključena) ikonu na radnu površinu.
 4. Deinstalacija: *Postavke > Aplikacije* ili *Upravljačka ploča > Programi*.
 
