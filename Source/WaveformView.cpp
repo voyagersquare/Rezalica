@@ -71,10 +71,25 @@ void WaveformView::scrollBarMoved (juce::ScrollBar*, double newRangeStart)
     setView (newRangeStart, viewLength);
 }
 
-void WaveformView::setPad (int newPad)
+void WaveformView::setPad (int newPad, bool focus)
 {
     pad = newPad;
     refresh();
+
+    if (focus && sample != nullptr && processor.getEngine().getPadSample (pad) == sample)
+    {
+        // jump to the pad's part of the sample: the whole sample when it plays (almost) all of it
+        const double st = processor.getEngine().getPad (pad).start.load(), en = processor.getEngine().getPad (pad).end.load();
+        const double len = juce::jmax (0.0, en - st);
+        if (len > 0.0 && len < 0.85)
+        {
+            const double margin = juce::jmax (len * 0.08, minViewLength() * 2.0);
+            setView (st - margin, len + 2.0 * margin);
+        }
+        else
+            setView (0.0, 1.0);
+        return;
+    }
 
     // when zoomed in, bring the selected pad's start into view
     if (sample != nullptr && viewLength < 1.0 && processor.getEngine().getPadSample (pad) == sample)
@@ -467,13 +482,6 @@ void WaveformView::paintMarkerOverlay (juce::Graphics& g)
     g.setColour (dim);
     g.setFont (juce::FontOptions (10.0f, juce::Font::bold));
     auto header = juce::Rectangle<float> (area.getX(), bounds.getY() + 3.0f, area.getWidth() - 8.0f, 14.0f);
-    if (viewLength < 0.999)
-    {
-        const double visibleSamples = viewLength * sample->buffer.getNumSamples();
-        g.drawText ("ZOOM  " + juce::String (viewStart * secs, 4) + " - " + juce::String ((viewStart + viewLength) * secs, 4) + " s   ("
-                        + juce::String (juce::roundToInt (visibleSamples)) + " samples)",
-                    header, juce::Justification::right);
-    }
 
 
     // hints go in the top row (left of the zoom info) so they never cover the sample name
@@ -509,6 +517,10 @@ void WaveformView::paintMarkerOverlay (juce::Graphics& g)
     if (padUsesSample)
         g.drawText ("Pad " + padLabel (pad) + "  " + juce::String (st * secs, 3) + " - " + juce::String (en * secs, 3) + " s",
                     footer, juce::Justification::right);
+    // zoomed: what part of the sample is on the screen (in the footer, under the meters' way)
+    if (viewLength < 0.999)
+        g.drawText ("ZOOM  " + juce::String (viewStart * secs, 3) + " - " + juce::String ((viewStart + viewLength) * secs, 3) + " s",
+                    footer.withSizeKeepingCentre (260.0f, footer.getHeight()), juce::Justification::centred);
 }
 
 void WaveformView::mouseMove (const juce::MouseEvent& e)

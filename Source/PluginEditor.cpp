@@ -745,6 +745,7 @@ void RezalicaEditor::setBank (int bank)
 void RezalicaEditor::selectPad (int pad, bool grabFocus)
 {
     processor.selectedPad = pad;
+    waveformPad = pad;
     if (processor.padHasInstrument (pad))
         processor.aimMelodicAt (pad); // an instrument pad: the piano roll plays it (when its MELODIC pad was empty)
     if (padFx != nullptr) padFx->showChain (rz::padChainBase + pad); // EFFECTS shows this pad's chain
@@ -752,7 +753,7 @@ void RezalicaEditor::selectPad (int pad, bool grabFocus)
         setBank (pad / rz::padsPerBank);
     for (auto& p : pads)
         p->setSelected (p->getIndex() == pad);
-    waveform.setPad (pad);
+    waveform.setPad (pad, true);   // (jumps to the part of the sample this pad plays)
     refreshPadControls();
     refreshFxControls();
     if (grabFocus)
@@ -969,9 +970,11 @@ void RezalicaEditor::timerCallback()
         lastPlayedCounter = processor.getEngine().playedCounter.load(); // pads hits are markers now, don't follow them
     }
 
-    // the sample view shows the selected pad only (it does not jump to the pads the sequencer or MIDI play)
-    if (waveform.getShownPad() != processor.selectedPad.load() && ! processor.isLazyChopActive())
-        waveform.setPad (processor.selectedPad.load());
+    // the sample view shows the selected pad, or the pad last played by hand (MIDI / computer keyboard / mouse) -
+    // and jumps to the part of the sample that pad plays (not for the sequencer / piano roll: no jumping while it plays)
+    if (waveformPad < 0) waveformPad = processor.selectedPad.load();
+    if (waveform.getShownPad() != waveformPad && ! processor.isLazyChopActive())
+        waveform.setPad (waveformPad, true);
 
     // sampling, SP style: while REC waits for a pad, the empty pads blink; the next pad hit gets the take
     {
@@ -996,7 +999,13 @@ void RezalicaEditor::timerCallback()
             if (! processor.getRecorder().isBusy() && ! processor.hasTake())
                 processor.startRecording (processor.armedRecordOptions);
         }
-        // (a pad played from MIDI / the computer keyboard does not take the selection: click a pad to select it)
+        // (a pad played from MIDI / the computer keyboard does not take the selection: click a pad to select it -
+        //  but the sample view shows it, zoomed to its part of the sample)
+        else if (pad >= 0 && pad < rz::numPads && ! processor.isLazyChopActive())
+        {
+            waveformPad = pad;
+            waveform.setPad (pad, true);
+        }
     }
 
     waveform.updatePlayhead();

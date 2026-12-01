@@ -166,6 +166,13 @@ i metronom ostaju u ritmu. Efekti se spremaju s projektom.
 - Kad je **odabran pad s instrumentom**, MIDI klavijatura automatski svira taj instrument (kao "armed" kanal u DAW-u).
   Ako Piano Roll (MELODIC) svira prazan pad, prebaci se na pad s instrumentom.
 
+## Ekran s valnim oblikom prati padove
+
+- Kad udariš pad (mišem, MIDI kontrolerom ili tipkovnicom računala), ekran pokaže taj pad i **skoči / zumira na dio samplea koji
+  taj pad svira** (uz malo prostora lijevo i desno); pad koji svira cijeli sample pokazuje cijeli sample. Udarci iz STEP SEQ /
+  PIANO ROLL ga ne pomiču (da ekran ne skače dok pjesma svira). Odabir pada (za gumbe) i dalje mijenja samo klik na pad.
+- Kotačić miša i dalje zumira ručno; što je na ekranu piše dolje u sredini (ZOOM …).
+
 ## IN / OUT metri pada
 
 - Na vrhu ekrana s valnim oblikom su dva LED metra (L i R): **IN** pokazuje pad kako svira (sample ili VST instrument,
@@ -386,7 +393,7 @@ Gumb **DECK** (uz SONG) otvara gramofon u donjem dijelu prozora.
 
 1. Na GitHubu otvori **Actions**, pa zadnji uspješni **Build**.
 2. Pod **Artifacts** preuzmi `Rezalica-Setup-Windows` i raspakiraj ga.
-3. Pokreni `Rezalica-Setup-0.3.3.exe`. Instalacija stavlja program u `Program Files\Rezalica`,
+3. Pokreni `Rezalica-Setup-0.3.4.exe`. Instalacija stavlja program u `Program Files\Rezalica`,
    dodaje ga u Start izbornik i (ako je kvačica uključena) ikonu na radnu površinu.
 4. Deinstalacija: *Postavke > Aplikacije* ili *Upravljačka ploča > Programi*.
 

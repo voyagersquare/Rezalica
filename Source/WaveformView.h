@@ -42,7 +42,8 @@ class WaveformView : public juce::Component,
 public:
     explicit WaveformView (RezalicaProcessor& p);
 
-    void setPad (int pad);
+    /** focus: zoom to the part of the sample the pad plays (a little room on both sides) */
+    void setPad (int pad, bool focus = false);
     int getShownPad() const noexcept { return pad; }
     void refresh();              // call when samples / regions changed
     void updatePlayhead();       // call from a timer

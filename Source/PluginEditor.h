@@ -145,6 +145,7 @@ private:
     void showBankVolume (int bank);
     void showBankMenu (int bank);
     int lastPlayedCounter = 0, lastSequencedCounter = 0;
+    int waveformPad = -1;   // the pad the sample view shows: the selected one, or the last one played by hand
     rz::Knob masterKnob { "MASTER" };
 
     // sample view + selected pad
