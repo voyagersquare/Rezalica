@@ -1,13 +1,12 @@
 #include "MunjaPanel.h"
-#include "BinaryData.h"
 
 namespace rz
 {
 namespace
 {
 // a black anodised unit printed in white, with a little gold for the advanced section
-const juce::Colour panelBlack (0xff1b1b1d), panelLight (0xff2a2a2d), panelDark (0xff0d0d0f), printWhite (0xffeeeeea),
-                   printInk (0xffe9e6dc), gold (0xffd9a441), amber (0xffffc35a);
+const juce::Colour panelBlack (0xff1b1b1d), panelLight (0xff2a2a2d), printWhite (0xffeeeeea),
+                   printInk (0xffe9e6dc), gold (0xffd9a441);
 
 /** Brushed finish like Rezalica's faceplate: a soft sheen plus fine horizontal hairlines. */
 void brushed (juce::Graphics& g, juce::Rectangle<float> r, juce::Colour top, juce::Colour bottom, int seed)
@@ -72,18 +71,12 @@ void screw (juce::Graphics& g, juce::Point<float> c, float r)
 juce::Font boldFont (float h)   { return juce::Font (juce::FontOptions (h, juce::Font::bold)); }
 juce::Font plainFont (float h)  { return juce::Font (juce::FontOptions (h)); }
 
-juce::Font scriptFont (float h)
-{
-    static const juce::Typeface::Ptr script = juce::Typeface::createSystemTypefaceFor (BinaryData::GreatVibesRegular_ttf,
-                                                                                      BinaryData::GreatVibesRegular_ttfSize);
-    return juce::Font (juce::FontOptions (script).withHeight (h));
-}
-
 void centredText (juce::Graphics& g, const juce::String& s, juce::Point<float> c, float w, float h)
 {
     g.drawText (s, juce::Rectangle<float> (w, h).withCentre (c), juce::Justification::centred, false);
 }
 } // namespace
+
 
 //==============================================================================
 float MunjaPanel::PanelKnob::angleFor (float v) const
@@ -120,85 +113,104 @@ void MunjaPanel::PanelKnob::paint (juce::Graphics& g)
     auto b = getLocalBounds().toFloat();
     const auto c = b.getCentre();
     const float a = angleFor (value);
-    if (style == big)
+    const float r = juce::jmin (b.getWidth(), b.getHeight()) * 0.5f - 1.5f;
+    // drop shadow (light from the upper left)
+    g.setColour (juce::Colours::black.withAlpha (0.6f));
+    g.fillEllipse (juce::Rectangle<float> (r * 2.0f, r * 2.0f).withCentre (c.translated (r * 0.08f, r * 0.14f)));
+    if (style == silver)
     {
-        // a big black knob with a fluted skirt and a polished chrome cap, a white line as pointer
-        const float r = juce::jmin (b.getWidth(), b.getHeight()) * 0.5f - 2.0f;
-        g.setColour (juce::Colours::black.withAlpha (0.55f));
-        g.fillEllipse (juce::Rectangle<float> (r * 2.0f, r * 2.0f).withCentre (c.translated (r * 0.06f, r * 0.12f)));
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff3a3a3a), c.x, c.y - r, juce::Colour (0xff050505), c.x, c.y + r, false));
+        // a black fluted skirt under a brushed aluminium cap, a black line across the cap as pointer
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff3c3c3e), c.x, c.y - r, juce::Colour (0xff050505), c.x, c.y + r, false));
         g.fillEllipse (juce::Rectangle<float> (r * 2.0f, r * 2.0f).withCentre (c));
-        // flutes around the skirt
-        g.setColour (juce::Colours::white.withAlpha (0.07f));
-        for (int i = 0; i < 36; ++i)
+        g.setColour (juce::Colours::white.withAlpha (0.08f));
+        for (int i = 0; i < 40; ++i)
         {
-            const float t = (float) i / 36.0f * juce::MathConstants<float>::twoPi;
-            g.drawLine (c.x + std::sin (t) * r * 0.78f, c.y - std::cos (t) * r * 0.78f, c.x + std::sin (t) * r * 0.97f, c.y - std::cos (t) * r * 0.97f, 1.2f);
+            const float t = (float) i / 40.0f * juce::MathConstants<float>::twoPi;
+            g.drawLine (c.x + std::sin (t) * r * 0.8f, c.y - std::cos (t) * r * 0.8f, c.x + std::sin (t) * r * 0.98f, c.y - std::cos (t) * r * 0.98f, 1.0f);
         }
-        // chrome cap
-        const float cr = r * 0.52f;
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xffe8e8e6), c.x - cr * 0.5f, c.y - cr * 0.7f, juce::Colour (0xff2a2a2a), c.x + cr * 0.6f, c.y + cr, true));
+        juce::Path rim;
+        rim.addCentredArc (c.x, c.y, r * 0.97f, r * 0.97f, 0.0f, -2.3f, -0.3f, true);
+        g.setColour (juce::Colours::white.withAlpha (0.35f));
+        g.strokePath (rim, juce::PathStrokeType (juce::jmax (1.0f, r * 0.04f), juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        // the cap: a steep side, then the flat brushed top
+        const float cr = r * 0.74f;
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xffe4e4e0), c.x - cr, c.y - cr, juce::Colour (0xff5c5c5a), c.x + cr, c.y + cr, false));
         g.fillEllipse (juce::Rectangle<float> (cr * 2.0f, cr * 2.0f).withCentre (c));
-        g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.6f), c.x - cr * 0.35f, c.y - cr * 0.45f,
-                                                 juce::Colours::transparentWhite, c.x - cr * 0.35f + cr * 0.9f, c.y - cr * 0.45f + cr * 0.9f, true));
-        g.fillEllipse (juce::Rectangle<float> (cr * 2.0f, cr * 2.0f).withCentre (c));
-        g.setColour (juce::Colours::black.withAlpha (0.5f));
-        g.drawEllipse (juce::Rectangle<float> (cr * 2.0f, cr * 2.0f).withCentre (c), 1.0f);
-        // metal reflections: a bright arc on the upper-left rim, a faint one lower right
+        const float tr = cr * 0.9f;
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xfff2f2ee), c.x - tr * 0.4f, c.y - tr * 0.5f, juce::Colour (0xff9a9a96), c.x + tr, c.y + tr, true));
+        g.fillEllipse (juce::Rectangle<float> (tr * 2.0f, tr * 2.0f).withCentre (c));
+        // spun-metal rings and the two bright wedges of the brushed top
+        g.saveState();
         {
-            juce::Path rim;
-            rim.addCentredArc (c.x, c.y, r * 0.985f, r * 0.985f, 0.0f, -2.2f, -0.2f, true);
-            g.setColour (juce::Colours::white.withAlpha (0.45f));
-            g.strokePath (rim, juce::PathStrokeType (juce::jmax (1.2f, r * 0.04f), juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-            juce::Path rim2;
-            rim2.addCentredArc (c.x, c.y, r * 0.985f, r * 0.985f, 0.0f, 1.2f, 2.4f, true);
-            g.setColour (juce::Colours::white.withAlpha (0.15f));
-            g.strokePath (rim2, juce::PathStrokeType (juce::jmax (1.0f, r * 0.03f)));
-            // spun-metal streaks across the chrome cap
-            g.saveState();
-            juce::Path cap;
-            cap.addEllipse (juce::Rectangle<float> (cr * 2.0f, cr * 2.0f).withCentre (c));
-            g.reduceClipRegion (cap);
-            for (int i = 0; i < 4; ++i)
+            juce::Path top;
+            top.addEllipse (juce::Rectangle<float> (tr * 2.0f, tr * 2.0f).withCentre (c));
+            g.reduceClipRegion (top);
+            for (float rr = tr * 0.08f; rr < tr; rr += juce::jmax (1.0f, tr * 0.07f))
             {
-                const float t = -0.9f + (float) i * 0.5f;
-                g.setColour (juce::Colours::white.withAlpha (i == 1 ? 0.55f : 0.25f));
-                g.drawLine (c.x - std::cos (t) * cr, c.y - std::sin (t) * cr, c.x + std::cos (t) * cr, c.y + std::sin (t) * cr, cr * (i == 1 ? 0.16f : 0.07f));
+                g.setColour ((((int) (rr * 7.0f)) % 2 == 0 ? juce::Colours::white : juce::Colours::black).withAlpha (0.06f));
+                g.drawEllipse (juce::Rectangle<float> (rr * 2.0f, rr * 2.0f).withCentre (c), 0.8f);
             }
-            g.restoreState();
-            // the cap's bright rim
-            g.setGradientFill (juce::ColourGradient (juce::Colours::white, c.x - cr, c.y - cr, juce::Colour (0xff202020), c.x + cr, c.y + cr, false));
-            g.drawEllipse (juce::Rectangle<float> (cr * 2.0f, cr * 2.0f).withCentre (c).reduced (0.6f), juce::jmax (1.0f, cr * 0.06f));
+            for (float w : { -0.8f, 2.35f })
+            {
+                juce::Path wedge;
+                wedge.addPieSegment (juce::Rectangle<float> (tr * 2.0f, tr * 2.0f).withCentre (c), w - 0.32f, w + 0.32f, 0.0f);
+                g.setColour (juce::Colours::white.withAlpha (w < 0.0f ? 0.45f : 0.2f));
+                g.fillPath (wedge);
+            }
         }
-        // pointer line on the skirt
-        g.setColour (printWhite);
-        g.drawLine (c.x + std::sin (a) * r * 0.70f, c.y - std::cos (a) * r * 0.70f, c.x + std::sin (a) * r * 0.97f, c.y - std::cos (a) * r * 0.97f, juce::jmax (2.0f, r * 0.07f));
+        g.restoreState();
+        g.setColour (juce::Colours::black.withAlpha (0.45f));
+        g.drawEllipse (juce::Rectangle<float> (cr * 2.0f, cr * 2.0f).withCentre (c), 0.8f);
+        // pointer: a black groove on the cap
+        g.setColour (juce::Colour (0xff141414));
+        g.drawLine (c.x + std::sin (a) * tr * 0.15f, c.y - std::cos (a) * tr * 0.15f, c.x + std::sin (a) * tr * 0.95f, c.y - std::cos (a) * tr * 0.95f,
+                    juce::jmax (1.6f, r * 0.09f));
     }
     else
     {
-        // a small black pointer knob (a "chicken head" style bar)
-        const float r = juce::jmin (b.getWidth(), b.getHeight()) * 0.5f - 2.0f;
-        g.setColour (juce::Colours::black.withAlpha (0.5f));
-        g.fillEllipse (juce::Rectangle<float> (r * 1.6f, r * 1.6f).withCentre (c.translated (1.0f, 2.0f)));
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff444444), c.x, c.y - r, juce::Colour (0xff080808), c.x, c.y + r, false));
-        g.fillEllipse (juce::Rectangle<float> (r * 1.6f, r * 1.6f).withCentre (c));
-        juce::Path bar;
-        bar.addRoundedRectangle (-r * 0.22f, -r, r * 0.44f, r * 2.0f, r * 0.2f);
-        bar.applyTransform (juce::AffineTransform::rotation (a).translated (c));
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff4a4a4a), c.x - r, c.y - r, juce::Colour (0xff0a0a0a), c.x + r, c.y + r, false));
-        g.fillPath (bar);
+        // DETECTION MODE: a big glossy black knob with a white line
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff4a4a4c), c.x - r * 0.4f, c.y - r * 0.6f, juce::Colour (0xff030303), c.x + r * 0.6f, c.y + r, true));
+        g.fillEllipse (juce::Rectangle<float> (r * 2.0f, r * 2.0f).withCentre (c));
+        g.setColour (juce::Colours::white.withAlpha (0.07f));
+        for (int i = 0; i < 48; ++i)
+        {
+            const float t = (float) i / 48.0f * juce::MathConstants<float>::twoPi;
+            g.drawLine (c.x + std::sin (t) * r * 0.86f, c.y - std::cos (t) * r * 0.86f, c.x + std::sin (t) * r * 0.99f, c.y - std::cos (t) * r * 0.99f, 1.0f);
+        }
+        g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.28f), c.x - r * 0.3f, c.y - r * 0.55f,
+                                                 juce::Colours::transparentWhite, c.x - r * 0.3f, c.y + r * 0.1f, false));
+        g.fillEllipse (juce::Rectangle<float> (r * 1.3f, r * 0.9f).withCentre (c.translated (-r * 0.15f, -r * 0.35f)));
         g.setColour (printWhite);
-        g.drawLine (c.x + std::sin (a) * r * 0.35f, c.y - std::cos (a) * r * 0.35f, c.x + std::sin (a) * r * 0.92f, c.y - std::cos (a) * r * 0.92f, juce::jmax (1.5f, r * 0.12f));
-        juce::Path rim;
-        rim.addCentredArc (c.x, c.y, r * 0.78f, r * 0.78f, 0.0f, -2.2f, -0.2f, true);
-        g.setColour (juce::Colours::white.withAlpha (0.6f));
-        g.strokePath (rim, juce::PathStrokeType (1.4f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-        g.setColour (juce::Colours::white.withAlpha (0.25f));
-        g.drawEllipse (juce::Rectangle<float> (r * 1.6f, r * 1.6f).withCentre (c).reduced (1.0f), 1.0f);
+        g.drawLine (c.x + std::sin (a) * r * 0.3f, c.y - std::cos (a) * r * 0.3f, c.x + std::sin (a) * r * 0.95f, c.y - std::cos (a) * r * 0.95f,
+                    juce::jmax (2.0f, r * 0.08f));
     }
 }
 
 //==============================================================================
+void MunjaPanel::SlotKey::paint (juce::Graphics& g)
+{
+    auto b = getLocalBounds().toFloat().reduced (1.5f, 1.0f);
+    // pressed in: lighter and a little lower; out: darker, standing up
+    if (selected)
+    {
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xffd8d8d2), b.getX(), b.getY(), juce::Colour (0xff9c9c96), b.getX(), b.getBottom(), false));
+        g.fillRect (b.withTrimmedTop (1.0f));
+        g.setColour (juce::Colours::white.withAlpha (0.7f));
+        g.drawLine (b.getX(), b.getY() + 1.5f, b.getRight(), b.getY() + 1.5f, 1.0f);
+    }
+    else
+    {
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff6c6c6e), b.getX(), b.getY(), juce::Colour (0xff3a3a3c), b.getX(), b.getBottom(), false));
+        g.fillRect (b);
+        g.setColour (juce::Colours::white.withAlpha (0.35f));
+        g.drawLine (b.getX(), b.getY() + 0.5f, b.getRight(), b.getY() + 0.5f, 1.0f);
+        g.setColour (juce::Colours::black.withAlpha (0.6f));
+        g.fillRect (b.withTop (b.getBottom() - juce::jmax (2.0f, b.getHeight() * 0.12f)));
+    }
+    g.setColour (juce::Colours::black.withAlpha (0.7f));
+    g.drawRect (b, 1.0f);
+}
+
 void MunjaPanel::ToggleSwitch::paint (juce::Graphics& g)
 {
     auto b = getLocalBounds().toFloat();
@@ -225,38 +237,52 @@ void MunjaPanel::ToggleSwitch::paint (juce::Graphics& g)
     g.strokePath (bat, juce::PathStrokeType (0.8f));
 }
 
-//==============================================================================
-void MunjaPanel::RackButton::paint (juce::Graphics& g)
+void MunjaPanel::LatchButton::paint (juce::Graphics& g)
 {
     auto b = getLocalBounds().toFloat().reduced (1.0f);
-    // the lamp on the left, the cap on the right
-    const float lampD = juce::jmin (b.getHeight() * 0.42f, b.getWidth() * 0.18f);
-    const auto lc = juce::Point<float> (b.getX() + lampD * 0.7f, b.getCentreY());
-    g.setColour (juce::Colours::black.withAlpha (0.7f));
-    g.fillEllipse (juce::Rectangle<float> (lampD * 1.3f, lampD * 1.3f).withCentre (lc));
-    if (selected)
+    if (look == listen)
     {
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0x88ff5a2a), lc.x, lc.y, juce::Colour (0x00ff5a2a), lc.x + lampD * 1.6f, lc.y, true));
-        g.fillEllipse (juce::Rectangle<float> (lampD * 3.2f, lampD * 3.2f).withCentre (lc));
+        // a red square key, lit while LISTEN is on
+        g.setColour (juce::Colours::black.withAlpha (0.7f));
+        g.fillRect (b.translated (1.0f, 1.5f));
+        if (on)
+        {
+            g.setGradientFill (juce::ColourGradient (juce::Colour (0x88ff3a20), b.getCentreX(), b.getCentreY(), juce::Colour (0x00ff3a20), b.getRight() + b.getWidth(), b.getCentreY(), true));
+            g.fillEllipse (b.expanded (b.getWidth() * 0.6f));
+        }
+        g.setGradientFill (juce::ColourGradient (on ? juce::Colour (0xffff6040) : juce::Colour (0xffb0200e), b.getX(), b.getY(),
+                                                 on ? juce::Colour (0xffd01808) : juce::Colour (0xff5a0c04), b.getX(), b.getBottom(), false));
+        g.fillRect (b);
+        g.setColour (juce::Colours::white.withAlpha (on ? 0.6f : 0.3f));
+        g.drawLine (b.getX() + 1.0f, b.getY() + 1.0f, b.getRight() - 1.0f, b.getY() + 1.0f, 1.0f);
+        g.setColour (juce::Colours::black.withAlpha (0.6f));
+        g.drawRect (b, 1.0f);
+        return;
     }
-    g.setGradientFill (juce::ColourGradient (selected ? juce::Colour (0xffffa080) : juce::Colour (0xff5a1a10), lc.x - lampD * 0.2f, lc.y - lampD * 0.3f,
-                                             selected ? juce::Colour (0xffd0200c) : juce::Colour (0xff200805), lc.x + lampD * 0.5f, lc.y + lampD * 0.5f, true));
-    g.fillEllipse (juce::Rectangle<float> (lampD, lampD).withCentre (lc));
-
-    auto cap = b.withTrimmedLeft (lampD * 1.6f);
-    const float corner = cap.getHeight() * 0.14f;
+    // LINK: a small black oval key with a chain printed on it (gold while linked)
     g.setColour (juce::Colours::black.withAlpha (0.6f));
-    g.fillRoundedRectangle (cap.translated (0.0f, down ? 0.5f : 1.5f), corner);
-    if (down) cap = cap.translated (0.0f, 1.0f);
-    g.setGradientFill (juce::ColourGradient (juce::Colour (0xfff4f2ec), cap.getX(), cap.getY(), juce::Colour (0xffb9b6ad), cap.getX(), cap.getBottom(), false));
-    g.fillRoundedRectangle (cap, corner);
-    g.setColour (juce::Colours::white.withAlpha (0.8f));
-    g.drawLine (cap.getX() + corner, cap.getY() + 0.8f, cap.getRight() - corner, cap.getY() + 0.8f, 1.0f);
-    g.setColour (juce::Colours::black.withAlpha (0.45f));
-    g.drawRoundedRectangle (cap, corner, 1.0f);
-    g.setColour (juce::Colour (0xff1a1a1a));
-    g.setFont (boldFont (cap.getHeight() * 0.56f));
-    g.drawText (text, cap, juce::Justification::centred, false);
+    g.fillRoundedRectangle (b.translated (0.8f, 1.2f), b.getWidth() * 0.5f);
+    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff3a3a3c), b.getX(), b.getY(), juce::Colour (0xff080808), b.getX(), b.getBottom(), false));
+    g.fillRoundedRectangle (b, b.getWidth() * 0.5f);
+    g.setColour (juce::Colours::white.withAlpha (0.25f));
+    g.drawRoundedRectangle (b, b.getWidth() * 0.5f, 1.0f);
+    const auto c = b.getCentre();
+    const float lw = b.getWidth() * 0.32f, lh = b.getHeight() * 0.26f;
+    g.setColour (on ? gold : printWhite.withAlpha (0.75f));
+    g.drawRoundedRectangle (juce::Rectangle<float> (lw, lh).withCentre (c.translated (0.0f, -lh * 0.42f)), lw * 0.5f, juce::jmax (1.2f, lw * 0.22f));
+    g.drawRoundedRectangle (juce::Rectangle<float> (lw, lh).withCentre (c.translated (0.0f, lh * 0.42f)), lw * 0.5f, juce::jmax (1.2f, lw * 0.22f));
+}
+
+void MunjaPanel::PadChooser::paint (juce::Graphics& g)
+{
+    auto b = getLocalBounds().toFloat().reduced (0.5f);
+    g.setColour (juce::Colour (0xff060606));
+    g.fillRoundedRectangle (b, 2.0f);
+    g.setColour (juce::Colours::white.withAlpha (0.3f));
+    g.drawRoundedRectangle (b, 2.0f, 1.0f);
+    g.setColour (active ? juce::Colour (0xffff6a3a) : juce::Colour (0xff7a4a3a));
+    g.setFont (boldFont (b.getHeight() * 0.72f));
+    g.drawText (pad >= 0 ? "PAD " + padLabel (pad) : juce::String ("PAD -"), b, juce::Justification::centred, false);
 }
 
 //==============================================================================
@@ -265,33 +291,23 @@ void MunjaPanel::VuMeter::paint (juce::Graphics& g)
     auto b = getLocalBounds().toFloat();
     const float w = b.getWidth(), h = b.getHeight();
     b = b.reduced (2.0f);
-    for (int i = 4; i >= 1; --i)
-    {
-        g.setColour (juce::Colours::black.withAlpha (0.12f));
-        g.fillRoundedRectangle (b.translated ((float) i * 0.7f, (float) i * 1.2f), w * 0.04f);
-    }
     g.setColour (juce::Colour (0xff050505));
-    g.fillRoundedRectangle (b, w * 0.04f);
-    metalRing (g, b, juce::jmax (3.0f, w * 0.03f), w * 0.04f);
-    auto face = b.reduced (w * 0.055f, h * 0.07f);
+    g.fillRect (b);
+    metalRing (g, b, juce::jmax (2.5f, w * 0.018f), 2.0f);
+    auto face = b.reduced (w * 0.03f, h * 0.05f);
 
     // the back-lit face: warm amber when MUNJA is on, dark when it is off
-    g.setColour (juce::Colours::black);
-    g.fillRect (face.expanded (2.0f));
     if (lit)
-    {
-        juce::ColourGradient cg (juce::Colour (0xffffe3a0), face.getCentreX(), face.getY() + face.getHeight() * 0.55f,
-                                 juce::Colour (0xffd9861c), face.getX(), face.getY(), true);
-        g.setGradientFill (cg);
-    }
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xffffe6a6), face.getCentreX(), face.getY() + face.getHeight() * 0.6f,
+                                                 juce::Colour (0xffe09024), face.getX(), face.getY(), true));
     else
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff6a5a3a), face.getCentreX(), face.getY() + face.getHeight() * 0.55f,
-                                                 juce::Colour (0xff2e2618), face.getX(), face.getY(), true));
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff5e5034), face.getCentreX(), face.getY() + face.getHeight() * 0.6f,
+                                                 juce::Colour (0xff2a2216), face.getX(), face.getY(), true));
     g.fillRect (face);
 
-    const float radius = face.getWidth() * 0.78f;
-    const auto pivot = juce::Point<float> (face.getCentreX(), face.getY() + face.getHeight() * 0.3f + radius);
-    const float aLeft = -0.62f, aRight = 0.62f;
+    const float radius = face.getWidth() * 0.62f;
+    const auto pivot = juce::Point<float> (face.getCentreX(), face.getY() + face.getHeight() * 0.24f + radius);
+    const float aLeft = -0.7f, aRight = 0.7f;
     // the real VU scale: positions follow the voltage, so -20 .. -10 is squeezed on the left
     auto pos = [] (float db) { const float lo = std::pow (10.0f, -20.0f / 20.0f), hi = std::pow (10.0f, 3.0f / 20.0f);
                                return (std::pow (10.0f, juce::jlimit (-20.0f, 3.0f, db) / 20.0f) - lo) / (hi - lo); };
@@ -301,129 +317,174 @@ void MunjaPanel::VuMeter::paint (juce::Graphics& g)
     g.reduceClipRegion (face.toNearestInt());
     {
         juce::Path arcBlack, arcRed;
-        arcBlack.addCentredArc (pivot.x, pivot.y, radius * 0.86f, radius * 0.86f, 0.0f, aLeft, angleFor (0.0f), true);
-        arcRed.addCentredArc (pivot.x, pivot.y, radius * 0.86f, radius * 0.86f, 0.0f, angleFor (0.0f), aRight, true);
+        arcBlack.addCentredArc (pivot.x, pivot.y, radius * 0.9f, radius * 0.9f, 0.0f, aLeft, angleFor (0.0f), true);
+        arcRed.addCentredArc (pivot.x, pivot.y, radius * 0.9f, radius * 0.9f, 0.0f, angleFor (0.0f), aRight, true);
         g.setColour (ink);
-        g.strokePath (arcBlack, juce::PathStrokeType (1.4f));
+        g.strokePath (arcBlack, juce::PathStrokeType (1.3f));
         g.setColour (red);
-        g.strokePath (arcRed, juce::PathStrokeType (face.getHeight() * 0.045f));
+        g.strokePath (arcRed, juce::PathStrokeType (face.getHeight() * 0.05f));
     }
-    for (float db : { -20.0f, -10.0f, -7.0f, -5.0f, -3.0f, -2.0f, -1.0f, 0.0f, 1.0f, 2.0f, 3.0f })
+    for (int dbi : { -20, -15, -10, -7, -5, -3, -2, -1, 0, 1, 2, 3 })
     {
+        const float db = (float) dbi;
         const float a = angleFor (db);
-        const float r0 = radius * 0.86f, r1 = radius * 0.95f;
+        const float r0 = radius * 0.9f, r1 = radius * 0.98f;
         g.setColour (db > 0.0f ? red : ink);
-        g.drawLine (pivot.x + std::sin (a) * r0, pivot.y - std::cos (a) * r0, pivot.x + std::sin (a) * r1, pivot.y - std::cos (a) * r1, 1.4f);
-        if (db < -2.5f || db == 0.0f || db > 2.5f) // (-2, -1, +1, +2 only as ticks: no room for their numbers)
+        g.drawLine (pivot.x + std::sin (a) * r0, pivot.y - std::cos (a) * r0, pivot.x + std::sin (a) * r1, pivot.y - std::cos (a) * r1, 1.3f);
+        if (dbi != -15 && dbi != -2 && dbi != 1)
         {
             g.setFont (boldFont (face.getHeight() * 0.1f));
-            centredText (g, (db > 0.0f ? "+" : "") + juce::String ((int) db), { pivot.x + std::sin (a) * radius * 1.02f, pivot.y - std::cos (a) * radius * 1.02f },
-                         face.getWidth() * 0.12f, face.getHeight() * 0.12f);
+            centredText (g, (db > 0.0f ? "+" : "") + juce::String ((int) std::abs (db)), { pivot.x + std::sin (a) * radius * 1.06f, pivot.y - std::cos (a) * radius * 1.06f },
+                         face.getWidth() * 0.08f, face.getHeight() * 0.12f);
         }
     }
+    // the "-" and "+" signs, VU in both upper corners, the lightning bolt in the middle
     g.setColour (ink);
-    g.setFont (boldFont (face.getHeight() * 0.16f));
-    centredText (g, "VU", { face.getCentreX(), face.getY() + face.getHeight() * 0.56f }, face.getWidth() * 0.3f, face.getHeight() * 0.18f);
-    g.setFont (boldFont (face.getHeight() * 0.085f));
-    static const char* modeName[4] { "GAIN REDUCTION", "INPUT", "OUTPUT", "" };
-    centredText (g, modeName[juce::jlimit (0, 3, mode)], { face.getCentreX(), face.getY() + face.getHeight() * 0.7f }, face.getWidth(), face.getHeight() * 0.1f);
+    g.setFont (boldFont (face.getHeight() * 0.13f));
+    g.drawText ("VU", juce::Rectangle<float> (face.getWidth() * 0.12f, face.getHeight() * 0.14f).withPosition (face.getX() + face.getWidth() * 0.03f, face.getY() + face.getHeight() * 0.05f), juce::Justification::centredLeft, false);
+    g.setColour (red);
+    g.drawText ("VU", juce::Rectangle<float> (face.getWidth() * 0.12f, face.getHeight() * 0.14f).withPosition (face.getRight() - face.getWidth() * 0.15f, face.getY() + face.getHeight() * 0.05f), juce::Justification::centredRight, false);
+    {
+        const auto c = juce::Point<float> (face.getCentreX(), face.getY() + face.getHeight() * 0.7f);
+        const float s = face.getHeight() * 0.011f;
+        g.setColour (ink.withAlpha (0.85f));
+        g.drawEllipse (juce::Rectangle<float> (22.0f * s, 22.0f * s).withCentre (c), juce::jmax (1.0f, s));
+        juce::Path bolt;
+        bolt.startNewSubPath (c.x + 2 * s, c.y - 9 * s);
+        bolt.lineTo (c.x - 5 * s, c.y + 1 * s);
+        bolt.lineTo (c.x - 0.5f * s, c.y + 1 * s);
+        bolt.lineTo (c.x - 3 * s, c.y + 9 * s);
+        bolt.lineTo (c.x + 5 * s, c.y - 2 * s);
+        bolt.lineTo (c.x + 0.5f * s, c.y - 2 * s);
+        bolt.closeSubPath();
+        g.fillPath (bolt);
+    }
+    g.setFont (boldFont (face.getHeight() * 0.08f));
+    static const char* modeName[3] { "GR", "IN", "OUT" };
+    g.drawText (modeName[juce::jlimit (0, 2, mode)], juce::Rectangle<float> (face.getWidth() * 0.15f, face.getHeight() * 0.1f)
+                    .withPosition (face.getX() + face.getWidth() * 0.04f, face.getBottom() - face.getHeight() * 0.16f), juce::Justification::centredLeft, false);
     // the needle and its shadow
     const float a = angleFor (vu);
-    g.setColour (juce::Colours::black.withAlpha (0.25f));
-    g.drawLine (pivot.x + std::sin (a) * radius * 0.5f + 2.0f, pivot.y - std::cos (a) * radius * 0.5f + 3.0f,
-                pivot.x + std::sin (a) * radius * 0.97f + 2.0f, pivot.y - std::cos (a) * radius * 0.97f + 3.0f, 1.6f);
+    g.setColour (juce::Colours::black.withAlpha (0.22f));
+    g.drawLine (pivot.x + std::sin (a) * radius * 0.4f + 2.0f, pivot.y - std::cos (a) * radius * 0.4f + 3.0f,
+                pivot.x + std::sin (a) * radius * 1.0f + 2.0f, pivot.y - std::cos (a) * radius * 1.0f + 3.0f, 1.5f);
     g.setColour (juce::Colour (0xff111111));
-    g.drawLine (pivot.x + std::sin (a) * radius * 0.5f, pivot.y - std::cos (a) * radius * 0.5f,
-                pivot.x + std::sin (a) * radius * 0.97f, pivot.y - std::cos (a) * radius * 0.97f, 1.6f);
-    // the pivot's black cover at the bottom
+    g.drawLine (pivot.x + std::sin (a) * radius * 0.4f, pivot.y - std::cos (a) * radius * 0.4f,
+                pivot.x + std::sin (a) * radius * 1.0f, pivot.y - std::cos (a) * radius * 1.0f, 1.5f);
+    // the peak lamp on the right
     {
-        auto cover = face.withTop (face.getBottom() - face.getHeight() * 0.17f);
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff2a2a2a), cover.getX(), cover.getY(), juce::Colour (0xff060606), cover.getX(), cover.getBottom(), false));
-        g.fillRect (cover);
-        g.setColour (juce::Colours::white.withAlpha (0.25f));
-        g.drawLine (cover.getX(), cover.getY() + 0.5f, cover.getRight(), cover.getY() + 0.5f, 1.0f);
-        g.setColour (printWhite.withAlpha (0.8f));
-        g.setFont (boldFont (cover.getHeight() * 0.42f).withExtraKerningFactor (0.12f));
-        g.drawText ("MUNJA", cover, juce::Justification::centred, false);
+        const auto c = juce::Point<float> (face.getRight() - face.getWidth() * 0.09f, face.getY() + face.getHeight() * 0.68f);
+        const float r = face.getHeight() * 0.045f;
+        const bool hot = lit && vu > 0.0f && mode != 0;
+        g.setColour (hot ? juce::Colour (0xffff3010) : juce::Colour (0xff3a0e06));
+        g.fillEllipse (juce::Rectangle<float> (r * 2.0f, r * 2.0f).withCentre (c));
     }
-    // the glass: a soft glare on top and two slanted streaks
-    g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.35f), face.getX(), face.getY(),
-                                             juce::Colours::transparentWhite, face.getX(), face.getY() + face.getHeight() * 0.4f, false));
-    g.fillRect (face.withHeight (face.getHeight() * 0.4f));
+    // the glass: a soft glare on top and a slanted streak, the bezel's shadow
+    g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.3f), face.getX(), face.getY(),
+                                             juce::Colours::transparentWhite, face.getX(), face.getY() + face.getHeight() * 0.35f, false));
+    g.fillRect (face.withHeight (face.getHeight() * 0.35f));
     juce::Path streak;
-    streak.startNewSubPath (face.getX() + face.getWidth() * 0.66f, face.getY());
-    streak.lineTo (face.getX() + face.getWidth() * 0.78f, face.getY());
-    streak.lineTo (face.getX() + face.getWidth() * 0.5f, face.getBottom());
-    streak.lineTo (face.getX() + face.getWidth() * 0.42f, face.getBottom());
+    streak.startNewSubPath (face.getX() + face.getWidth() * 0.6f, face.getY());
+    streak.lineTo (face.getX() + face.getWidth() * 0.7f, face.getY());
+    streak.lineTo (face.getX() + face.getWidth() * 0.52f, face.getBottom());
+    streak.lineTo (face.getX() + face.getWidth() * 0.45f, face.getBottom());
     streak.closeSubPath();
-    g.setColour (juce::Colours::white.withAlpha (0.16f));
+    g.setColour (juce::Colours::white.withAlpha (0.13f));
     g.fillPath (streak);
-    // inner shadow along the top and left: the face sits behind the bezel
     g.setGradientFill (juce::ColourGradient (juce::Colours::black.withAlpha (0.5f), face.getX(), face.getY(),
-                                             juce::Colours::transparentBlack, face.getX(), face.getY() + face.getHeight() * 0.12f, false));
+                                             juce::Colours::transparentBlack, face.getX(), face.getY() + face.getHeight() * 0.1f, false));
     g.fillRect (face);
     g.restoreState();
-    g.setColour (juce::Colours::white.withAlpha (0.4f));
-    g.drawLine (face.getX(), face.getBottom() + 0.5f, face.getRight(), face.getBottom() + 0.5f, 1.0f);
 }
 
 //==============================================================================
 MunjaPanel::MunjaPanel (RezalicaProcessor& p) : processor (p)
 {
-    for (auto* k : { &inputKnob, &outputKnob, &attackKnob, &releaseKnob, &mixKnob, &hpfKnob, &stereoKnob, &revisionKnob, &driveKnob, &oversamplingKnob })
+    for (auto* k : { &inputKnob, &outputKnob, &attackKnob, &releaseKnob, &mixKnob, &scGainKnob, &detectionKnob, &timeWarpKnob,
+                     &hpfKnob, &bandFreqKnob, &bandGainKnob, &lpfKnob, &revisionKnob, &driveKnob, &oversamplingKnob, &rangeKnob })
         addAndMakeVisible (*k);
-    attackKnob.startAngle = releaseKnob.startAngle = -2.3f;
-    attackKnob.endAngle = releaseKnob.endAngle = 2.3f;
-    hpfKnob.startAngle = driveKnob.startAngle = -2.3f;
-    hpfKnob.endAngle = driveKnob.endAngle = 2.3f;
-    for (auto* k : { &stereoKnob, &revisionKnob, &oversamplingKnob }) { k->startAngle = -1.0f; k->endAngle = 1.0f; }
+    detectionKnob.startAngle = -2.2f; detectionKnob.endAngle = 2.2f;
+    for (auto* k : { &revisionKnob, &oversamplingKnob }) { k->startAngle = -1.0f; k->endAngle = 1.0f; }
+    rangeKnob.startAngle = -2.3f; rangeKnob.endAngle = 2.3f;
 
-    inputKnob.setTooltip ("INPUT: drives the pad into the FET stage (fixed threshold) - more INPUT = more compression and more colour. Double-click: default");
-    outputKnob.setTooltip ("OUTPUT: make-up gain after the compression (5 = 0 dB). Double-click: default");
-    attackKnob.setTooltip ("ATTACK: 1 = 800 us .. 7 = 20 us (like the original: clockwise is FASTER)");
-    releaseKnob.setTooltip ("RELEASE: 1 = 1.1 s .. 7 = 50 ms (clockwise is FASTER); a little slower after heavy compression");
-    mixKnob.setTooltip ("MIX: DRY .. WET - blend the untouched pad with the compressed one (parallel compression). Double-click: all WET");
-    hpfKnob.setTooltip ("SC HPF: a high-pass filter in the detector only (OFF, 20 .. 500 Hz) - the kick / bass no longer pump the whole pad");
-    stereoKnob.setTooltip ("STEREO: LINK = one gain for both sides; DUAL = left and right compress on their own; M-S = mid and side compress on their own");
+    inputKnob.setTooltip ("INPUT: drives the pad into the FET stage, whose threshold is fixed - more INPUT = more compression and more colour "
+                          "(24 = 0 dB, 0 = +24 dB, inf = silence). Double-click: default");
+    outputKnob.setTooltip ("OUTPUT: make-up gain after the compression (24 = 0 dB). Double-click: default");
+    linkButton.setTooltip ("LINK: turning INPUT turns OUTPUT the other way - more compression at about the same level");
+    attackKnob.setTooltip ("ATTACK: 7 = FAST (20 us) .. 1 = SLOW (800 us)");
+    releaseKnob.setTooltip ("RELEASE: 7 = FAST (50 ms) .. 1 = SLOW (1.1 s); a little slower after heavy compression");
+    mixKnob.setTooltip ("MIX: DRY .. COMP - blend the untouched pad with the compressed one (parallel compression). Double-click: all COMP");
+    scGainKnob.setTooltip ("SC GAIN: the level into the detector, -24 .. +24 dB (with an EXTERNAL pad this sets how hard it drives the compression)");
+    sourceSwitch.setTooltip ("SOURCE: up = INTERNAL (the pad compresses on its own level), down = EXTERNAL (another pad drives it, e.g. the kick)");
+    padChooser.setTooltip ("The EXTERNAL side-chain pad - click to choose it");
+    detectionKnob.setTooltip ("DETECTION MODE: REVERSED = each side is compressed by the other one; DUAL = left and right on their own; "
+                              "LINKED = one gain for both; MID ONLY / SIDE ONLY = only the mid / the side is compressed");
+    timeWarpKnob.setTooltip ("TIME WARP: scales ATTACK and RELEASE - SNAP = 4x faster, LOOSE = 4x slower");
+    eqSwitch.setTooltip ("ON: the side-chain EQ (it changes only what the detector hears, not the sound)");
+    hpfKnob.setTooltip ("HIGH PASS FILTER in the side chain: OFF, 20 Hz .. 1.2 kHz - the bass no longer pumps the whole pad");
+    bandFreqKnob.setTooltip ("BAND EQUALIZER: the frequency (30 Hz .. 16 kHz) the detector hears more or less of, e.g. a de-esser at 6 kHz");
+    bandGainKnob.setTooltip ("BAND EQUALIZER: GAIN -15 .. +15 dB");
+    lpfKnob.setTooltip ("LOW PASS FILTER in the side chain: 3 kHz .. 20 kHz, OFF");
     revisionKnob.setTooltip ("REVISION: BLUE = the early, aggressive unit (more harmonics); BLACK = the later, cleaner one; CLEAN = no colour (only DRIVE)");
     driveKnob.setTooltip ("DRIVE: extra harmonic saturation of the FET stage");
     oversamplingKnob.setTooltip ("OVERSAMPLING: 1x / 2x / 4x for the compressor and its saturation - less aliasing at fast settings, more CPU");
+    rangeKnob.setTooltip ("COMPRESSION RANGE: the most it may reduce - FULL, 36, 24, 12, 6, 3 dB or 0 dB (none)");
+    listenButton.setTooltip ("LISTEN: hear what the detector hears (the side chain after SC GAIN and the EQ)");
 
-    inputKnob.onChange        = [this] (float v) { mj().input = v; };
+    inputKnob.onChange = [this] (float v)
+    {
+        const float before = mj().input.load();
+        mj().input = v;
+        if (mj().ioLink.load()) outputKnob.setValue (outputKnob.getValue() - (v - before));
+    };
     outputKnob.onChange       = [this] (float v) { mj().output = v; };
-    attackKnob.onChange       = [this] (float v) { mj().attack = v; };
-    releaseKnob.onChange      = [this] (float v) { mj().release = v; };
+    attackKnob.onChange       = [this] (float v) { mj().attack = 8.0f - v; };
+    releaseKnob.onChange      = [this] (float v) { mj().release = 8.0f - v; };
     mixKnob.onChange          = [this] (float v) { mj().mix = v; };
-    hpfKnob.onChange          = [this] (float v) { mj().scHpf = v; };
-    stereoKnob.onChange       = [this] (float v) { mj().stereo = juce::roundToInt (v); };
+    scGainKnob.onChange       = [this] (float v) { mj().scGain = v; };
+    detectionKnob.onChange    = [this] (float v) { mj().detection = juce::roundToInt (v); };
+    timeWarpKnob.onChange     = [this] (float v) { mj().timeWarp = v; };
+    hpfKnob.onChange          = [this] (float v) { mj().hpf = v; };
+    bandFreqKnob.onChange     = [this] (float v) { mj().bandFreq = v; };
+    bandGainKnob.onChange     = [this] (float v) { mj().bandGain = v; };
+    lpfKnob.onChange          = [this] (float v) { mj().lpf = v; };
     revisionKnob.onChange     = [this] (float v) { mj().revision = juce::roundToInt (v); };
     driveKnob.onChange        = [this] (float v) { mj().drive = v; };
     oversamplingKnob.onChange = [this] (float v) { mj().oversampling = juce::roundToInt (v); };
+    rangeKnob.onChange        = [this] (float v) { mj().range = juce::roundToInt (v); };
 
-    const char* ratios[5] { "4", "8", "12", "20", "ALL" };
-    const char* ratioTips[5] { "RATIO 4:1 - the gentlest, lowest threshold", "RATIO 8:1", "RATIO 12:1",
-                               "RATIO 20:1 - peak limiting", "ALL (all buttons in): the famous aggressive mode - a hard, overshooting curve, "
-                               "the hit comes through, it pumps and distorts" };
+    const char* ratioTips[5] { "RATIO 4:1 - the gentlest, lowest threshold", "RATIO 8:1", "RATIO 12:1", "RATIO 20:1 - peak limiting",
+                               "ALL (all buttons in): the famous aggressive mode - a hard, overshooting curve, the hit comes through, it pumps and distorts" };
     for (int i = 0; i < 5; ++i)
     {
-        auto* b = ratioButtons.add (new RackButton (ratios[i]));
-        b->setTooltip (ratioTips[i]);
-        b->onClick = [this, i] { mj().ratio = i; updateButtons(); };
-        addAndMakeVisible (b);
+        auto* k = ratioKeys.add (new SlotKey());
+        k->setTooltip (ratioTips[i]);
+        k->onClick = [this, i] { mj().ratio = i; updateButtons(); };
+        addAndMakeVisible (k);
     }
-    const char* meters[4] { "GR", "IN", "OUT", "OFF" };
-    const char* meterTips[4] { "METER: gain reduction", "METER: the level going in", "METER: the level coming out", "METER: off" };
-    for (int i = 0; i < 4; ++i)
+    const char* meterTips[3] { "METER: gain reduction", "METER: the level going in", "METER: the level coming out (0 VU = -18 dBFS)" };
+    for (int i = 0; i < 3; ++i)
     {
-        auto* b = meterButtons.add (new RackButton (meters[i]));
-        b->setTooltip (meterTips[i]);
-        b->onClick = [this, i] { mj().meter = i; updateButtons(); };
-        addAndMakeVisible (b);
+        auto* k = meterKeys.add (new SlotKey());
+        k->setTooltip (meterTips[i]);
+        k->onClick = [this, i] { mj().meter = i; updateButtons(); };
+        addAndMakeVisible (k);
     }
-    addAndMakeVisible (power);
-    addAndMakeVisible (meter);
+    for (juce::Component* c : { (juce::Component*) &power, (juce::Component*) &sourceSwitch, (juce::Component*) &eqSwitch,
+                                (juce::Component*) &linkButton, (juce::Component*) &listenButton, (juce::Component*) &padChooser, (juce::Component*) &meter })
+        addAndMakeVisible (c);
     power.setTooltip ("ON / OFF: MUNJA on the selected pad");
     power.onChange = [this] (bool on) { processor.setMunjaOn (processor.selectedPad.load(), on); repaint(); };
+    sourceSwitch.onChange = [this] (bool up)
+    {
+        mj().source = up ? 0 : 1;
+        if (! up && mj().scPad.load() < 0) choosePad();
+        updateButtons();
+    };
+    eqSwitch.onChange = [this] (bool on) { mj().scEqOn = on; repaint(); };
+    linkButton.onChange = [this] (bool on) { mj().ioLink = on; };
+    listenButton.onChange = [this] (bool on) { mj().listen = on; };
+    padChooser.onClick = [this] { choosePad(); };
     syncFromPad();
     startTimerHz (30);
 }
@@ -432,13 +493,45 @@ MunjaPanel::~MunjaPanel() { stopTimer(); }
 
 PadMunja& MunjaPanel::mj() { return processor.getEngine().getPad (juce::jlimit (0, numPads - 1, processor.selectedPad.load())).munja; }
 
+void MunjaPanel::choosePad()
+{
+    const int self = juce::jlimit (0, numPads - 1, processor.selectedPad.load());
+    juce::PopupMenu menu;
+    menu.addSectionHeader ("EXTERNAL side chain: which pad drives MUNJA on PAD " + padLabel (self));
+    for (int bank = 0; bank < numBanks; ++bank)
+    {
+        juce::PopupMenu sub;
+        for (int i = 0; i < padsPerBank; ++i)
+        {
+            const int pd = bank * padsPerBank + i;
+            sub.addItem (pd + 1, "PAD " + padLabel (pd), pd != self, pd == mj().scPad.load());
+        }
+        menu.addSubMenu ("BANK " + juce::String::charToString ((juce::juce_wchar) ('A' + bank)), sub);
+    }
+    menu.addSeparator();
+    menu.addItem (1000, "None");
+    juce::Component::SafePointer<MunjaPanel> safe (this);
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&padChooser), [safe, self] (int r)
+    {
+        if (safe == nullptr || r == 0) return;
+        safe->processor.setMunjaSidechain (self, r == 1000 ? -1 : r - 1);
+        if (r != 1000) safe->processor.getEngine().getPad (self).munja.source = 1;
+        safe->syncFromPad();
+    });
+}
+
 void MunjaPanel::updateButtons()
 {
     auto& m = mj();
-    for (int i = 0; i < ratioButtons.size(); ++i) { ratioButtons[i]->selected = m.ratio.load() == i; ratioButtons[i]->repaint(); }
-    for (int i = 0; i < meterButtons.size(); ++i) { meterButtons[i]->selected = m.meter.load() == i; meterButtons[i]->repaint(); }
+    for (int i = 0; i < ratioKeys.size(); ++i) { ratioKeys[i]->selected = m.ratio.load() == i; ratioKeys[i]->repaint(); }
+    for (int i = 0; i < meterKeys.size(); ++i) { meterKeys[i]->selected = m.meter.load() == i; meterKeys[i]->repaint(); }
     meter.mode = m.meter.load();
     meter.repaint();
+    sourceSwitch.on = m.source.load() == 0;
+    sourceSwitch.repaint();
+    padChooser.pad = m.scPad.load();
+    padChooser.active = m.source.load() == 1;
+    padChooser.repaint();
 }
 
 void MunjaPanel::syncFromPad()
@@ -447,16 +540,26 @@ void MunjaPanel::syncFromPad()
     auto& m = mj();
     inputKnob.setValue (m.input.load(), false);
     outputKnob.setValue (m.output.load(), false);
-    attackKnob.setValue (m.attack.load(), false);
-    releaseKnob.setValue (m.release.load(), false);
+    attackKnob.setValue (8.0f - m.attack.load(), false);
+    releaseKnob.setValue (8.0f - m.release.load(), false);
     mixKnob.setValue (m.mix.load(), false);
-    hpfKnob.setValue (m.scHpf.load(), false);
-    stereoKnob.setValue ((float) m.stereo.load(), false);
+    scGainKnob.setValue (m.scGain.load(), false);
+    detectionKnob.setValue ((float) m.detection.load(), false);
+    timeWarpKnob.setValue (m.timeWarp.load(), false);
+    hpfKnob.setValue (m.hpf.load(), false);
+    bandFreqKnob.setValue (m.bandFreq.load(), false);
+    bandGainKnob.setValue (m.bandGain.load(), false);
+    lpfKnob.setValue (m.lpf.load(), false);
     revisionKnob.setValue ((float) m.revision.load(), false);
     driveKnob.setValue (m.drive.load(), false);
     oversamplingKnob.setValue ((float) m.oversampling.load(), false);
+    rangeKnob.setValue ((float) m.range.load(), false);
     power.on = m.on.load();
-    power.repaint();
+    eqSwitch.on = m.scEqOn.load();
+    linkButton.on = m.ioLink.load();
+    listenButton.on = m.listen.load();
+    for (juce::Component* c : { (juce::Component*) &power, (juce::Component*) &eqSwitch, (juce::Component*) &linkButton, (juce::Component*) &listenButton })
+        c->repaint();
     updateButtons();
     repaint();
 }
@@ -472,21 +575,21 @@ void MunjaPanel::timerCallback()
     const float inPk = processor.takeMunjaPeak (shownPad, false), outPk = processor.takeMunjaPeak (shownPad, true);
     if (on)
     {
-        if (mode == 0)      target = -processor.getMunjaReduction (shownPad);
+        if (mode == 0)      target = -processor.getMunjaReduction (shownPad) * (m.ratio.load() == 4 ? 1.5f : 1.0f);   // ALL: the meter pins, as on the hardware
         else if (mode == 1) target = juce::Decibels::gainToDecibels (inPk, -60.0f) + 18.0f;
-        else if (mode == 2) target = juce::Decibels::gainToDecibels (outPk, -60.0f) + 18.0f;
+        else                target = juce::Decibels::gainToDecibels (outPk, -60.0f) + 18.0f;
     }
     target = juce::jlimit (-21.0f, 3.5f, target);
-    // VU ballistics: about 300 ms both ways (a little quicker up for GR, as the FET's meter)
+    // VU ballistics: about 300 ms
     needle += (target - needle) * (target > needle ? 0.3f : 0.2f);
     if (meter.lit != on || std::abs (needle - meter.vu) > 0.02f) { meter.lit = on; meter.vu = needle; meter.repaint(); }
 }
 
 juce::Rectangle<float> MunjaPanel::faceplate() const
 {
-    // the unit keeps its shape (900 : 400) and sits in the middle of the panel
-    auto area = getLocalBounds().toFloat().reduced (8.0f);
-    const float aspect = 900.0f / 400.0f;
+    // the two units keep their shape (900 : 440) and sit in the middle of the panel
+    auto area = getLocalBounds().toFloat().reduced (6.0f);
+    const float aspect = 900.0f / 440.0f;
     float w = area.getWidth(), h = w / aspect;
     if (h > area.getHeight()) { h = area.getHeight(); w = h * aspect; }
     return juce::Rectangle<float> (w, h).withCentre (area.getCentre());
@@ -496,28 +599,39 @@ void MunjaPanel::resized()
 {
     background = {};
     const Map m { faceplate() };
-    auto at = [&] (juce::Component& c, float x, float y, float sizePx)
+    auto at = [&] (juce::Component& c, float x, float y, float wPx, float hPx)
     {
-        const float s = m.u (sizePx);
-        c.setBounds (juce::Rectangle<float> (s, s).withCentre (m.p (x, y)).toNearestInt());
+        c.setBounds (juce::Rectangle<float> (m.u (wPx), m.u (hPx)).withCentre (m.p (x, y)).toNearestInt());
     };
-    at (inputKnob, 126.0f, 128.0f, 80.0f);
-    at (outputKnob, 262.0f, 128.0f, 80.0f);
-    at (attackKnob, 360.0f, 84.0f, 38.0f);
-    at (releaseKnob, 360.0f, 184.0f, 38.0f);
-    for (int i = 0; i < ratioButtons.size(); ++i)
-        ratioButtons[i]->setBounds (juce::Rectangle<float> (m.u (62.0f), m.u (28.0f)).withCentre (m.p (437.0f, 62.0f + 34.0f * (float) i)).toNearestInt());
-    meter.setBounds (juce::Rectangle<float> (m.u (186.0f), m.u (142.0f)).withCentre (m.p (568.0f, 116.0f)).toNearestInt());
-    power.setBounds (juce::Rectangle<float> (m.u (26.0f), m.u (40.0f)).withCentre (m.p (568.0f, 218.0f)).toNearestInt());
-    for (int i = 0; i < meterButtons.size(); ++i)
-        meterButtons[i]->setBounds (juce::Rectangle<float> (m.u (62.0f), m.u (28.0f)).withCentre (m.p (697.0f, 75.0f + 34.0f * (float) i)).toNearestInt());
-    at (mixKnob, 785.0f, 128.0f, 78.0f);
-    // the advanced row
-    at (hpfKnob, 150.0f, 330.0f, 40.0f);
-    at (stereoKnob, 268.0f, 330.0f, 40.0f);
-    at (revisionKnob, 386.0f, 330.0f, 40.0f);
-    at (driveKnob, 504.0f, 330.0f, 40.0f);
-    at (oversamplingKnob, 622.0f, 330.0f, 40.0f);
+    // upper unit
+    at (inputKnob, 140.0f, 118.0f, 78.0f, 78.0f);
+    at (outputKnob, 272.0f, 118.0f, 78.0f, 78.0f);
+    at (linkButton, 206.0f, 190.0f, 16.0f, 24.0f);
+    at (attackKnob, 376.0f, 74.0f, 34.0f, 34.0f);
+    at (releaseKnob, 376.0f, 166.0f, 34.0f, 34.0f);
+    for (int i = 0; i < ratioKeys.size(); ++i)
+        at (*ratioKeys[i], 466.0f, 54.0f + 32.0f * (float) (4 - i), 30.0f, 30.0f);
+    at (meter, 588.0f, 96.0f, 196.0f, 124.0f);
+    for (int i = 0; i < meterKeys.size(); ++i)
+        at (*meterKeys[i], 712.0f, 54.0f + 32.0f * (float) i, 30.0f, 30.0f);
+    at (power, 712.0f, 192.0f, 20.0f, 32.0f);
+    at (mixKnob, 810.0f, 118.0f, 78.0f, 78.0f);
+    // lower unit
+    at (sourceSwitch, 97.0f, 309.0f, 16.0f, 26.0f);
+    at (padChooser, 97.0f, 348.0f, 64.0f, 15.0f);
+    at (scGainKnob, 97.0f, 379.0f, 28.0f, 28.0f);
+    at (detectionKnob, 222.0f, 352.0f, 54.0f, 54.0f);
+    at (timeWarpKnob, 343.0f, 346.0f, 34.0f, 34.0f);
+    at (eqSwitch, 500.0f, 284.0f, 14.0f, 22.0f);
+    at (hpfKnob, 425.0f, 352.0f, 32.0f, 32.0f);
+    at (bandFreqKnob, 492.0f, 352.0f, 30.0f, 30.0f);
+    at (bandGainKnob, 552.0f, 352.0f, 30.0f, 30.0f);
+    at (lpfKnob, 616.0f, 352.0f, 32.0f, 32.0f);
+    at (revisionKnob, 689.0f, 320.0f, 26.0f, 26.0f);
+    at (driveKnob, 740.0f, 320.0f, 26.0f, 26.0f);
+    at (oversamplingKnob, 711.0f, 381.0f, 26.0f, 26.0f);
+    at (rangeKnob, 808.0f, 330.0f, 32.0f, 32.0f);
+    at (listenButton, 790.0f, 392.0f, 18.0f, 18.0f);
 }
 
 void MunjaPanel::renderBackground (juce::Graphics& g)
@@ -525,159 +639,245 @@ void MunjaPanel::renderBackground (juce::Graphics& g)
     g.fillAll (juce::Colour (0xff0b0f10));
     const auto f = faceplate();
     const Map m { f };
+    const float upperH = m.u (226.0f), gap = m.u (6.0f);
+    auto upper = f.withHeight (upperH);
+    auto lower = f.withTop (upper.getBottom() + gap);
 
-    // rack ears with their mounting slots
-    const float earW = m.u (48.0f);
-    for (int side = 0; side < 2; ++side)
+    // two black rack units with their ears, oval slots and screws
+    for (auto unit : { upper, lower })
     {
-        auto ear = side == 0 ? f.withWidth (earW) : f.withLeft (f.getRight() - earW);
-        brushed (g, ear, juce::Colour (0xff3a3a3d), juce::Colour (0xff1c1c1e), 77 + side);
-        g.setColour (juce::Colours::black.withAlpha (0.5f));
-        g.drawRect (ear, 1.0f);
-        for (float y : { 0.14f, 0.5f, 0.86f })
+        g.setColour (juce::Colours::black.withAlpha (0.55f));
+        g.fillRect (unit.translated (0.0f, m.u (4.0f)));
+        brushed (g, unit, panelLight, panelBlack, (int) unit.getY());
+        g.setColour (juce::Colours::white.withAlpha (0.16f));
+        g.drawLine (unit.getX(), unit.getY() + 1.0f, unit.getRight(), unit.getY() + 1.0f, 1.0f);
+        g.setColour (juce::Colours::black.withAlpha (0.8f));
+        g.drawRect (unit, 1.0f);
+        for (int side = 0; side < 2; ++side)
         {
-            auto slot = juce::Rectangle<float> (earW * 0.5f, f.getHeight() * 0.05f)
-                            .withCentre ({ side == 0 ? ear.getX() + earW * 0.42f : ear.getRight() - earW * 0.42f, f.getY() + f.getHeight() * y });
-            g.setColour (juce::Colour (0xff0b0f10));
-            g.fillRoundedRectangle (slot, slot.getHeight() * 0.5f);
+            const float ex = side == 0 ? unit.getX() + m.u (20.0f) : unit.getRight() - m.u (20.0f);
+            for (float fy : { 0.2f, 0.8f })
+            {
+                auto slot = juce::Rectangle<float> (m.u (14.0f), m.u (9.0f)).withCentre ({ ex, unit.getY() + unit.getHeight() * fy });
+                g.setColour (juce::Colour (0xff050505));
+                g.fillRoundedRectangle (slot, slot.getHeight() * 0.5f);
+                g.setColour (juce::Colours::white.withAlpha (0.12f));
+                g.drawLine (slot.getX() + 2.0f, slot.getBottom(), slot.getRight() - 2.0f, slot.getBottom(), 1.0f);
+            }
+            for (float fy : { 0.08f, 0.92f })
+                screw (g, { side == 0 ? unit.getX() + m.u (44.0f) : unit.getRight() - m.u (44.0f), unit.getY() + unit.getHeight() * fy }, m.u (4.5f));
         }
     }
-    // the main front and the advanced section below it
-    auto front = f.reduced (earW * 0.8f, 0.0f);
-    g.setColour (juce::Colours::black.withAlpha (0.5f));
-    g.fillRect (front.translated (0.0f, m.u (4.0f)));
-    auto top = front.withHeight (m.u (262.0f));
-    auto bottom = front.withTop (top.getBottom() + m.u (8.0f));
-    brushed (g, top, panelLight, panelBlack, 1234);
-    brushed (g, bottom, panelBlack, panelDark, 4321);
-    for (auto r : { top, bottom })
-    {
-        g.setColour (juce::Colours::white.withAlpha (0.18f));
-        g.drawLine (r.getX(), r.getY() + 1.0f, r.getRight(), r.getY() + 1.0f, 1.0f);
-        g.setColour (juce::Colours::black.withAlpha (0.7f));
-        g.drawRect (r, 1.0f);
-    }
-    // screws in the four corners of each section
-    for (auto r : { top, bottom })
-        for (float x : { r.getX() + m.u (14.0f), r.getRight() - m.u (14.0f) })
-            for (float y : { r.getY() + m.u (14.0f), r.getBottom() - m.u (14.0f) })
-                screw (g, { x, y }, m.u (5.0f));
 
-    // the name: a lightning bolt and MUNJA, the model line under the meter
+    auto text = [&] (const juce::String& s, float x, float y, float size, bool bold = false, float w = 120.0f)
     {
-        const auto c = m.p (568.0f, 26.0f);
-        juce::Path bolt;
-        const float s = m.u (1.0f);
-        bolt.startNewSubPath (c.x - 52 * s, c.y - 12 * s);
-        bolt.lineTo (c.x - 62 * s, c.y + 2 * s);
-        bolt.lineTo (c.x - 55 * s, c.y + 2 * s);
-        bolt.lineTo (c.x - 62 * s, c.y + 14 * s);
-        bolt.lineTo (c.x - 46 * s, c.y - 3 * s);
-        bolt.lineTo (c.x - 53 * s, c.y - 3 * s);
-        bolt.lineTo (c.x - 46 * s, c.y - 12 * s);
-        bolt.closeSubPath();
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xffffe9a0), c.x - 60 * s, c.y - 12 * s, gold, c.x - 46 * s, c.y + 14 * s, false));
-        g.fillPath (bolt);
-        g.setColour (printInk);
-        g.setFont (boldFont (m.u (24.0f)).withExtraKerningFactor (0.18f));
-        g.drawText ("MUNJA", juce::Rectangle<float> (m.u (150.0f), m.u (28.0f)).withCentre (c.translated (m.u (16.0f), 0.0f)), juce::Justification::centred, false);
-    }
-    g.setColour (printInk.withAlpha (0.85f));
-    g.setFont (boldFont (m.u (10.5f)).withExtraKerningFactor (0.1f));
-    centredText (g, "FET COMPRESSOR  -  PEAK LIMITER", m.p (568.0f, 248.0f), m.u (240.0f), m.u (14.0f));
-    g.setFont (plainFont (m.u (9.5f)));
-    centredText (g, "OFF", m.p (595.0f, 230.0f), m.u (30.0f), m.u (12.0f));
-    centredText (g, "ON", m.p (595.0f, 205.0f), m.u (30.0f), m.u (12.0f));
-
-    // big knobs: INPUT / OUTPUT 0 .. 10, MIX DRY .. WET
-    auto bigScale = [&] (PanelKnob& k, const juce::String& title, const juce::StringArray& labels, int dots)
+        g.setFont (bold ? boldFont (m.u (size)) : plainFont (m.u (size)));
+        centredText (g, s, m.p (x, y), m.u (w), m.u (size * 1.3f));
+    };
+    // knob scales: dots plus labels
+    auto scale = [&] (PanelKnob& k, const juce::StringArray& labels, int dots, float labelR, float size)
     {
         const auto c = k.getBounds().toFloat().getCentre();
         const float r = k.getWidth() * 0.5f;
         g.setColour (printInk);
         for (int i = 0; i < dots; ++i)
         {
-            const float v = k.minV + (k.maxV - k.minV) * (float) i / (float) (dots - 1);
-            const float a = k.angleFor (v);
-            g.fillEllipse (juce::Rectangle<float> (m.u (3.2f), m.u (3.2f)).withCentre ({ c.x + std::sin (a) * r * 1.16f, c.y - std::cos (a) * r * 1.16f }));
+            const float a = k.angleFor (k.minV + (k.maxV - k.minV) * (float) i / (float) juce::jmax (1, dots - 1));
+            g.fillEllipse (juce::Rectangle<float> (m.u (2.6f), m.u (2.6f)).withCentre ({ c.x + std::sin (a) * r * 1.17f, c.y - std::cos (a) * r * 1.17f }));
         }
-        g.setFont (plainFont (m.u (12.0f)));
+        g.setFont (plainFont (m.u (size)));
         for (int i = 0; i < labels.size(); ++i)
         {
-            const float v = k.minV + (k.maxV - k.minV) * (float) i / (float) (labels.size() - 1);
-            const float a = k.angleFor (v);
-            centredText (g, labels[i], { c.x + std::sin (a) * r * 1.42f, c.y - std::cos (a) * r * 1.42f }, m.u (36.0f), m.u (14.0f));
+            if (labels[i].isEmpty()) continue;
+            const float a = k.angleFor (k.minV + (k.maxV - k.minV) * (float) i / (float) juce::jmax (1, labels.size() - 1));
+            centredText (g, labels[i], { c.x + std::sin (a) * r * labelR, c.y - std::cos (a) * r * labelR }, m.u (50.0f), m.u (size * 1.3f));
         }
-        g.setFont (boldFont (m.u (14.0f)).withExtraKerningFactor (0.06f));
-        centredText (g, title, { c.x, c.y + r * 1.72f }, m.u (110.0f), m.u (16.0f));
     };
-    bigScale (inputKnob, "INPUT", { "0", "2", "4", "6", "8", "10" }, 11);
-    bigScale (outputKnob, "OUTPUT", { "0", "2", "4", "6", "8", "10" }, 11);
-    bigScale (mixKnob, "MIX", { "DRY", "", "50", "", "WET" }, 9);
 
-    // small knobs with their numbers / marks
-    auto smallScale = [&] (PanelKnob& k, const juce::String& title, const juce::StringArray& marks, bool titleAbove, float markFont)
+    // ---- upper unit ----
+    g.setColour (printInk);
+    const juce::String inf = juce::String::charToString ((juce::juce_wchar) 0x221e);
+    scale (inputKnob, { inf, "48", "36", "30", "24", "18", "12", "6", "0" }, 17, 1.45f, 11.0f);
+    scale (outputKnob, { inf, "48", "36", "30", "24", "18", "12", "6", "0" }, 17, 1.45f, 11.0f);
+    text ("INPUT", 140.0f, 194.0f, 12.0f);
+    text ("OUTPUT", 272.0f, 194.0f, 12.0f);
+    scale (attackKnob, { "7", "", "5", "", "3", "", "1" }, 7, 1.62f, 9.5f);
+    scale (releaseKnob, { "7", "", "5", "", "3", "", "1" }, 7, 1.62f, 9.5f);
+    text ("ATTACK", 376.0f, 30.0f, 12.0f);
+    text ("RELEASE", 376.0f, 210.0f, 12.0f);
+    for (float y : { 74.0f, 166.0f })
     {
-        const auto c = k.getBounds().toFloat().getCentre();
-        const float r = k.getWidth() * 0.5f;
+        g.setFont (plainFont (m.u (9.0f)));
+        g.drawText ("FAST", juce::Rectangle<float> (m.u (30.0f), m.u (12.0f)).withCentre (m.p (332.0f, y)), juce::Justification::centredRight, false);
+        g.drawText ("SLOW", juce::Rectangle<float> (m.u (30.0f), m.u (12.0f)).withCentre (m.p (421.0f, y)), juce::Justification::centredLeft, false);
+    }
+    // the recessed slots for the RATIO and METER keys, with their labels
+    auto slotFrame = [&] (float x, float y0, float y1)
+    {
+        auto r = juce::Rectangle<float> (m.p (x - 18.0f, y0), m.p (x + 18.0f, y1));
+        g.setColour (juce::Colour (0xff050505));
+        g.fillRect (r);
+        g.setColour (juce::Colours::white.withAlpha (0.18f));
+        g.drawLine (r.getX(), r.getBottom(), r.getRight(), r.getBottom(), 1.0f);
+        g.drawLine (r.getRight(), r.getY(), r.getRight(), r.getBottom(), 1.0f);
+        g.setColour (juce::Colours::black);
+        g.drawRect (r, 1.0f);
+    };
+    slotFrame (466.0f, 36.0f, 200.0f);
+    slotFrame (712.0f, 36.0f, 136.0f);
+    g.setColour (printInk);
+    text ("RATIO", 466.0f, 24.0f, 12.0f);
+    text ("METER", 712.0f, 24.0f, 12.0f);
+    {
+        const char* rl[5] { "ALL", "20", "12", "8", "4" };
+        g.setFont (plainFont (m.u (10.5f)));
+        for (int i = 0; i < 5; ++i)
+            g.drawText (rl[i], juce::Rectangle<float> (m.u (30.0f), m.u (14.0f)).withCentre (m.p (430.0f, 54.0f + 32.0f * (float) i)), juce::Justification::centredRight, false);
+        const char* ml[3] { "GR", "IN", "OUT" };
+        for (int i = 0; i < 3; ++i)
+            g.drawText (ml[i], juce::Rectangle<float> (m.u (30.0f), m.u (14.0f)).withCentre (m.p (748.0f, 54.0f + 32.0f * (float) i)), juce::Justification::centredLeft, false);
+    }
+    text ("ON", 712.0f, 166.0f, 10.0f);
+    text ("OFF", 712.0f, 218.0f, 10.0f);
+    scale (mixKnob, { "DRY", "", "50%", "", "COMP" }, 11, 1.48f, 10.5f);
+    text ("MIX", 810.0f, 194.0f, 12.0f);
+    // the name over the meter, the model line under it
+    {
+        const auto c = m.p (588.0f, 18.0f);
+        const float s = m.u (1.0f);
+        juce::Path bolt;
+        bolt.startNewSubPath (c.x - 44 * s, c.y - 10 * s);
+        bolt.lineTo (c.x - 53 * s, c.y + 2 * s);
+        bolt.lineTo (c.x - 47 * s, c.y + 2 * s);
+        bolt.lineTo (c.x - 53 * s, c.y + 12 * s);
+        bolt.lineTo (c.x - 39 * s, c.y - 3 * s);
+        bolt.lineTo (c.x - 45 * s, c.y - 3 * s);
+        bolt.lineTo (c.x - 39 * s, c.y - 10 * s);
+        bolt.closeSubPath();
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xffffe9a0), c.x - 52 * s, c.y - 10 * s, gold, c.x - 40 * s, c.y + 12 * s, false));
+        g.fillPath (bolt);
         g.setColour (printInk);
-        g.setFont (boldFont (m.u (12.0f)).withExtraKerningFactor (0.05f));
-        centredText (g, title, { c.x, titleAbove ? c.y - r * 1.9f : c.y + r * 1.75f }, m.u (120.0f), m.u (14.0f));
-        g.setFont (plainFont (m.u (markFont)));
-        for (int i = 0; i < marks.size(); ++i)
-        {
-            const float v = marks.size() > 1 ? k.minV + (k.maxV - k.minV) * (float) i / (float) (marks.size() - 1) : k.minV;
-            const float a = k.angleFor (v);
-            g.fillEllipse (juce::Rectangle<float> (m.u (2.6f), m.u (2.6f)).withCentre ({ c.x + std::sin (a) * r * 1.2f, c.y - std::cos (a) * r * 1.2f }));
-            centredText (g, marks[i], { c.x + std::sin (a) * r * 1.75f, c.y - std::cos (a) * r * 1.55f }, m.u (44.0f), m.u (12.0f));
-        }
-    };
-    smallScale (attackKnob, "ATTACK", { "1", "2", "3", "4", "5", "6", "7" }, true, 9.5f);
-    smallScale (releaseKnob, "RELEASE", { "1", "2", "3", "4", "5", "6", "7" }, false, 9.5f);
-    {
-        g.setFont (plainFont (m.u (8.5f)));
-        const auto ac = attackKnob.getBounds().toFloat().getCentre();
-        centredText (g, "SLOW  -  FAST", { ac.x, ac.y + attackKnob.getHeight() * 0.95f }, m.u (80.0f), m.u (10.0f));
-        const auto rc = releaseKnob.getBounds().toFloat().getCentre();
-        centredText (g, "SLOW  -  FAST", { rc.x, rc.y - releaseKnob.getHeight() * 0.95f }, m.u (80.0f), m.u (10.0f));
+        g.setFont (boldFont (m.u (20.0f)).withExtraKerningFactor (0.2f));
+        g.drawText ("MUNJA", juce::Rectangle<float> (m.u (120.0f), m.u (24.0f)).withCentre (c.translated (m.u (12.0f), 0.0f)), juce::Justification::centred, false);
     }
-    g.setFont (boldFont (m.u (12.0f)).withExtraKerningFactor (0.05f));
-    centredText (g, "RATIO", m.p (437.0f, 34.0f), m.u (80.0f), m.u (14.0f));
-    centredText (g, "METER", m.p (697.0f, 47.0f), m.u (80.0f), m.u (14.0f));
+    g.setColour (printInk);
+    g.setFont (plainFont (m.u (9.5f)).withExtraKerningFactor (0.06f));
+    centredText (g, "FET  COMPRESSOR    PEAK  LIMITER", m.p (588.0f, 172.0f), m.u (190.0f), m.u (13.0f));
 
-    // the advanced section: a gold title line, then its knobs
+    // ---- lower unit: ADVANCED SIDECHAIN CONTROL ----
+    g.setColour (printInk);
+    g.setFont (plainFont (m.u (11.0f)).withExtraKerningFactor (0.1f));
+    g.drawText ("ADVANCED   SIDECHAIN   CONTROL", juce::Rectangle<float> (m.u (260.0f), m.u (14.0f)).withCentre (m.p (240.0f, 247.0f)), juce::Justification::centredLeft, false);
+    auto box = [&] (float x0, float x1, float y0, float y1)
     {
-        const auto l0 = m.p (64.0f, 288.0f), l1 = m.p (836.0f, 288.0f);
-        g.setColour (gold);
-        g.setFont (boldFont (m.u (11.0f)).withExtraKerningFactor (0.12f));
-        const float tw = m.u (300.0f);
-        g.drawText ("ADVANCED  SIDECHAIN  &  COLOUR", juce::Rectangle<float> (tw, m.u (14.0f)).withCentre ({ f.getCentreX(), l0.y }), juce::Justification::centred, false);
-        g.drawLine (l0.x + m.u (20.0f), l0.y, f.getCentreX() - tw * 0.5f - m.u (6.0f), l0.y, 1.0f);
-        g.drawLine (f.getCentreX() + tw * 0.5f + m.u (6.0f), l0.y, l1.x - m.u (20.0f), l1.y, 1.0f);
-        // separators between the knobs
-        for (float x : { 209.0f, 327.0f, 445.0f, 563.0f, 681.0f })
+        g.setColour (printInk.withAlpha (0.75f));
+        g.drawRoundedRectangle (juce::Rectangle<float> (m.p (x0, y0), m.p (x1, y1)), m.u (6.0f), 1.2f);
+    };
+    const float by0 = 258.0f, by1 = 428.0f;
+    box (56.0f, 138.0f, by0, by1);
+    box (144.0f, 300.0f, by0, by1);
+    box (306.0f, 380.0f, by0, by1);
+    box (386.0f, 650.0f, by0 + 8.0f, by1);
+    box (656.0f, 764.0f, by0, by1);
+    box (770.0f, 846.0f, by0, by1);
+    // SOURCE
+    text ("SOURCE", 97.0f, 270.0f, 11.0f);
+    text ("INTERNAL", 97.0f, 290.0f, 8.5f);
+    {
+        auto ext = juce::Rectangle<float> (m.p (62.0f, 326.0f), m.p (132.0f, 422.0f));
+        g.setColour (printInk.withAlpha (0.6f));
+        g.drawRoundedRectangle (ext, m.u (4.0f), 1.0f);
+        g.setColour (printInk);
+    }
+    text ("EXTERNAL", 97.0f, 333.0f, 8.5f);
+    scale (scGainKnob, { "-24", "", "0", "", "+24" }, 5, 1.7f, 7.5f);
+    text ("SC GAIN", 97.0f, 412.0f, 8.0f);
+    // DETECTION MODE: positions around the knob, the L/R and M/S arcs
+    text ("DETECTION MODE", 222.0f, 270.0f, 11.0f, false, 150.0f);
+    {
+        const auto c = detectionKnob.getBounds().toFloat().getCentre();
+        const float r = detectionKnob.getWidth() * 0.5f;
+        const char* names[5] { "REVERSED", "DUAL", "LINKED", "MID ONLY", "SIDE ONLY" };
+        g.setFont (plainFont (m.u (8.5f)));
+        for (int i = 0; i < 5; ++i)
         {
-            const auto a = m.p (x, 300.0f), b = m.p (x, 380.0f);
-            g.setColour (juce::Colours::black.withAlpha (0.6f));
-            g.drawLine (a.x, a.y, b.x, b.y, 1.0f);
-            g.setColour (juce::Colours::white.withAlpha (0.08f));
-            g.drawLine (a.x + 1.0f, a.y, b.x + 1.0f, b.y, 1.0f);
+            const float a = detectionKnob.angleFor ((float) i);
+            g.drawLine (c.x + std::sin (a) * r * 1.08f, c.y - std::cos (a) * r * 1.08f, c.x + std::sin (a) * r * 1.2f, c.y - std::cos (a) * r * 1.2f, 1.2f);
+            const float lr = i == 2 ? 1.95f : 1.75f;
+            auto p = juce::Point<float> (c.x + std::sin (a) * r * lr, c.y - std::cos (a) * r * lr);
+            if (i == 0 || i == 1) p.x -= m.u (12.0f);
+            if (i == 3 || i == 4) p.x += m.u (12.0f);
+            centredText (g, names[i], p, m.u (60.0f), m.u (11.0f));
+        }
+        for (int arcI = 0; arcI < 2; ++arcI)
+        {
+            const float a0 = detectionKnob.angleFor (arcI == 0 ? 0.6f : 2.4f), a1 = detectionKnob.angleFor (arcI == 0 ? 1.8f : 3.6f);
+            juce::Path arc;
+            arc.addCentredArc (c.x, c.y, r * 1.22f, r * 1.22f, 0.0f, a0, a1, true);
+            g.strokePath (arc, juce::PathStrokeType (1.0f));
+            const float am = (a0 + a1) * 0.5f;
+            g.setFont (plainFont (m.u (7.5f)));
+            centredText (g, arcI == 0 ? "L/R" : "M/S", { c.x + std::sin (am) * r * 1.4f, c.y - std::cos (am) * r * 1.4f }, m.u (24.0f), m.u (10.0f));
         }
     }
-    smallScale (hpfKnob, "SC HPF", { "OFF", "", "", "", "500" }, false, 8.5f);
-    smallScale (stereoKnob, "STEREO", { "LINK", "DUAL", "M-S" }, false, 8.5f);
-    smallScale (revisionKnob, "REVISION", { "BLUE", "BLACK", "CLEAN" }, false, 8.5f);
-    smallScale (driveKnob, "DRIVE", { "0", "", "5", "", "10" }, false, 8.5f);
-    smallScale (oversamplingKnob, "OVERSAMPLING", { "1x", "2x", "4x" }, false, 8.5f);
-    // the maker's signature in the advanced section
-    g.setColour (printInk.withAlpha (0.7f));
-    g.setFont (scriptFont (m.u (20.0f)));
-    centredText (g, "Rezalica", m.p (760.0f, 372.0f), m.u (140.0f), m.u (22.0f));
+    // TIME WARP
+    text ("TIME WARP", 343.0f, 270.0f, 11.0f);
+    scale (timeWarpKnob, { "SNAP", "", "0", "", "LOOSE" }, 5, 1.75f, 8.0f);
+    // the side-chain EQ
+    text ("ON", 484.0f, 284.0f, 8.0f, false, 20.0f);
+    text ("HIGH PASS", 425.0f, 298.0f, 9.5f);
+    text ("FILTER", 425.0f, 310.0f, 9.5f);
+    text ("BAND", 522.0f, 298.0f, 9.5f);
+    text ("EQUALIZER", 522.0f, 310.0f, 9.5f);
+    {
+        g.setColour (printInk.withAlpha (0.8f));
+        const auto l0 = m.p (474.0f, 318.0f), l1 = m.p (570.0f, 318.0f);
+        g.drawLine (l0.x, l0.y, l1.x, l1.y, 1.0f);
+        g.drawLine (l0.x, l0.y, l0.x, l0.y + m.u (6.0f), 1.0f);
+        g.drawLine (l1.x, l1.y, l1.x, l1.y + m.u (6.0f), 1.0f);
+        g.setColour (printInk);
+    }
+    text ("LOW PASS", 616.0f, 298.0f, 9.5f);
+    text ("FILTER", 616.0f, 310.0f, 9.5f);
+    scale (hpfKnob, { "OFF", "20", "", "320", "1.2k" }, 5, 1.72f, 7.5f);
+    scale (bandFreqKnob, { "30", "250", "", "2k", "16k" }, 5, 1.72f, 7.5f);
+    scale (bandGainKnob, { "-15", "", "0", "", "+15" }, 5, 1.72f, 7.5f);
+    scale (lpfKnob, { "3k", "6k", "", "12k", "OFF" }, 5, 1.72f, 7.5f);
+    text ("FREQ", 425.0f, 384.0f, 8.0f);
+    text ("FREQ", 492.0f, 384.0f, 8.0f);
+    text ("GAIN", 552.0f, 384.0f, 8.0f);
+    text ("FREQ", 616.0f, 384.0f, 8.0f);
+    // COLOUR
+    text ("COLOUR", 710.0f, 270.0f, 11.0f);
+    scale (revisionKnob, { "BLUE", "BLACK", "CLEAN" }, 3, 1.7f, 6.5f);
+    scale (driveKnob, { "0", "", "10" }, 5, 1.75f, 7.0f);
+    text ("REVISION", 689.0f, 345.0f, 8.0f);
+    text ("DRIVE", 740.0f, 345.0f, 8.0f);
+    scale (oversamplingKnob, { "1x", "2x", "4x" }, 3, 1.75f, 7.5f);
+    text ("OVERSAMPLING", 711.0f, 406.0f, 8.0f);
+    // COMPRESSION RANGE, LISTEN and the little speaker
+    text ("COMPRESSION", 808.0f, 268.0f, 8.5f);
+    text ("RANGE", 808.0f, 279.0f, 8.5f);
+    scale (rangeKnob, { "FULL", "36", "24", "12", "6", "3", "0 dB" }, 7, 1.62f, 7.0f);
+    text ("LISTEN", 790.0f, 373.0f, 8.0f);
+    {
+        const auto c = m.p (826.0f, 393.0f);
+        const float r = m.u (14.0f);
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff2a2a2c), c.x - r, c.y - r, juce::Colour (0xff050505), c.x + r, c.y + r, false));
+        g.fillEllipse (juce::Rectangle<float> (r * 2.0f, r * 2.0f).withCentre (c));
+        g.setColour (juce::Colour (0xff000000));
+        for (float y = -r + m.u (3.0f); y < r; y += m.u (3.0f))
+            for (float x = -r + m.u (3.0f); x < r; x += m.u (3.0f))
+                if (x * x + y * y < (r - m.u (2.0f)) * (r - m.u (2.0f)))
+                    g.fillEllipse (juce::Rectangle<float> (m.u (1.6f), m.u (1.6f)).withCentre (c.translated (x, y)));
+        g.setColour (juce::Colours::white.withAlpha (0.2f));
+        g.drawEllipse (juce::Rectangle<float> (r * 2.0f, r * 2.0f).withCentre (c), 1.0f);
+    }
 }
 
 void MunjaPanel::paint (juce::Graphics& g)
 {
-    // the unit itself (brushed panel, scales, labels) is drawn once per size; the lamp and the plate change
+    // the units themselves (brushed panels, scales, labels) are drawn once per size; the lamps and the plate change
     const float scale = juce::jlimit (1.0f, 3.0f, (float) g.getInternalContext().getPhysicalPixelScaleFactor());
     if (background.isNull() || background.getWidth() != juce::roundToInt ((float) getWidth() * scale)
         || background.getHeight() != juce::roundToInt ((float) getHeight() * scale))
@@ -691,11 +891,8 @@ void MunjaPanel::paint (juce::Graphics& g)
     g.setOpacity (1.0f);
     g.drawImage (background, getLocalBounds().toFloat());
     const Map m { faceplate() };
-    const bool on = mj().on.load();
-    // the POWER lamp next to the switch
+    auto lamp = [&] (juce::Point<float> c, float r, bool on)
     {
-        const auto c = m.p (530.0f, 218.0f);
-        const float r = m.u (7.0f);
         g.setColour (juce::Colours::black.withAlpha (0.6f));
         g.fillEllipse (juce::Rectangle<float> (r * 2.5f, r * 2.5f).withCentre (c));
         if (on)
@@ -708,16 +905,18 @@ void MunjaPanel::paint (juce::Graphics& g)
         g.fillEllipse (juce::Rectangle<float> (r * 2.0f, r * 2.0f).withCentre (c));
         g.setColour (juce::Colours::white.withAlpha (on ? 0.55f : 0.18f));
         g.fillEllipse (juce::Rectangle<float> (r * 0.7f, r * 0.5f).withCentre (c.translated (-r * 0.25f, -r * 0.3f)));
-    }
-    // the pad's name plate in the advanced section
+    };
+    lamp (m.p (686.0f, 192.0f), m.u (5.0f), mj().on.load());
+    lamp (m.p (518.0f, 284.0f), m.u (4.0f), mj().scEqOn.load());
+    // which pad this is: a red plate at the upper left
     {
-        auto plate = juce::Rectangle<float> (m.u (96.0f), m.u (26.0f)).withCentre (m.p (760.0f, 326.0f));
+        auto plate = juce::Rectangle<float> (m.u (78.0f), m.u (20.0f)).withCentre (m.p (206.0f, 24.0f));
         g.setColour (juce::Colour (0xff8a8a86));
-        g.fillRect (plate.expanded (m.u (2.0f)));
+        g.fillRect (plate.expanded (m.u (1.5f)));
         g.setGradientFill (juce::ColourGradient (juce::Colour (0xffe5432c), plate.getX(), plate.getY(), juce::Colour (0xffb82a18), plate.getX(), plate.getBottom(), false));
         g.fillRect (plate);
         g.setColour (juce::Colour (0xff1a0a06));
-        g.setFont (boldFont (m.u (17.0f)).withExtraKerningFactor (0.08f));
+        g.setFont (boldFont (m.u (13.0f)).withExtraKerningFactor (0.08f));
         g.drawText ("PAD " + padLabel (juce::jlimit (0, numPads - 1, processor.selectedPad.load())), plate, juce::Justification::centred, false);
     }
 }

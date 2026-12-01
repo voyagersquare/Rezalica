@@ -72,7 +72,7 @@ private:
     // header
     juce::TextButton loadChopButton { "LOAD SAMPLE" }, lazyButton { "LAZY CHOP" }, seqButton { "STEP SEQ" }, pianoRollButton { "PIANO ROLL" }, stopButton { "STOP ALL" },
                      undoButton { "UNDO" }, redoButton { "REDO" },
-                     fileButton { "FILE" }, sceneButton { "SCENE" }, deckButton { "DECK" }, munjaButton { "MUNJA" },  // FILE / SCENE / PLAY / STOP: standalone app only
+                     fileButton { "FILE" }, sceneButton { "SCENE" }, deckButton { "DECK" }, munjaButton { "COMP" },  // FILE / SCENE / PLAY / STOP: standalone app only
                      playButton { "PLAY" }, stopPlayButton { "STOP" },
                      samplingButton { "SAMPLING" }, browserButton { "BROWSER" }, masterFxButton { "MASTER FX" }; // standalone tool row
     rz::MetronomeControls metronome;

@@ -247,7 +247,7 @@ RezalicaEditor::RezalicaEditor (RezalicaProcessor& p)
     deckButton.setTooltip ("DECK: a turntable for scratching samples (drag one from the BROWSER onto the record)");
     deckButton.onClick = [this] { showDock (dockDeck); };
     styleToggle (munjaButton, juce::Colour (0xffff8a6a));
-    munjaButton.setTooltip ("MUNJA: a FET compressor / peak limiter (1176 style) on every pad, ON / OFF per pad - it shows the selected pad's");
+    munjaButton.setTooltip ("COMP: MUNJA, a FET compressor / peak limiter (1176 style) on every pad, ON / OFF per pad - it shows the selected pad's");
     munjaButton.onClick = [this] { showDock (dockMunja); };
     undoButton.onClick = [this] { if (processor.undo()) selectPad (processor.selectedPad.load()); };
     redoButton.onClick = [this] { if (processor.redo()) selectPad (processor.selectedPad.load()); };

@@ -233,15 +233,28 @@ struct PadFx
 struct PadMunja
 {
     std::atomic<bool> on { false };
-    std::atomic<float> input { 3.0f };      // 0 .. 10 (3 = 0 dB into the FET stage, 10 = +28 dB)
-    std::atomic<float> output { 5.0f };     // 0 .. 10 (5 = 0 dB make-up)
-    std::atomic<float> attack { 4.0f };     // 1 .. 7 (1 = 800 us, 7 = 20 us: clockwise is faster)
-    std::atomic<float> release { 4.0f };    // 1 .. 7 (1 = 1.1 s, 7 = 50 ms)
+    std::atomic<float> input { 0.5f };      // knob position 0..1 on the scale inf, 48 .. 0 (0.5 = "24" = 0 dB, 1 = +24 dB)
+    std::atomic<float> output { 0.5f };     // the same scale (0.5 = 0 dB make-up)
+    std::atomic<bool> ioLink { false };     // LINK: turning INPUT turns OUTPUT the other way (the level stays about the same)
+    std::atomic<float> attack { 4.0f };     // 1 .. 7 (7 = FAST 20 us, 1 = SLOW 800 us)
+    std::atomic<float> release { 4.0f };    // 1 .. 7 (7 = FAST 50 ms, 1 = SLOW 1.1 s)
     std::atomic<int> ratio { 0 };           // 0..3 = 4:1, 8:1, 12:1, 20:1; 4 = ALL (all buttons in)
-    std::atomic<float> mix { 1.0f };        // 0 = dry .. 1 = all compressed (parallel compression)
-    std::atomic<int> meter { 0 };           // VU meter: 0 = GR, 1 = IN, 2 = OUT, 3 = OFF
-    std::atomic<float> scHpf { 0.0f };      // side-chain high-pass: 0 = OFF, up to 1 = 500 Hz
-    std::atomic<int> stereo { 0 };          // 0 = STEREO LINK, 1 = DUAL MONO, 2 = MID-SIDE
+    std::atomic<float> mix { 1.0f };        // 0 = DRY .. 1 = all COMP (parallel compression)
+    std::atomic<int> meter { 0 };           // VU meter: 0 = GR, 1 = IN, 2 = OUT
+    // ADVANCED SIDECHAIN CONTROL
+    std::atomic<int> source { 0 };          // 0 = INTERNAL (the pad itself), 1 = EXTERNAL (scPad)
+    std::atomic<int> scPad { -1 };          // the EXTERNAL side-chain pad (-1 = none chosen)
+    std::atomic<float> scGain { 0.0f };     // side-chain gain, -24 .. +24 dB
+    std::atomic<int> detection { 2 };       // 0 = REVERSED, 1 = DUAL, 2 = LINKED, 3 = MID ONLY, 4 = SIDE ONLY
+    std::atomic<float> timeWarp { 0.0f };   // -1 = SNAP (4x faster) .. +1 = LOOSE (4x slower)
+    std::atomic<bool> scEqOn { false };     // the side-chain EQ
+    std::atomic<float> hpf { 0.0f };        // 0 = OFF, up to 1 = 1.2 kHz
+    std::atomic<float> bandFreq { 0.5f };   // 30 Hz .. 16 kHz
+    std::atomic<float> bandGain { 0.0f };   // -15 .. +15 dB
+    std::atomic<float> lpf { 1.0f };        // 3 kHz .. 20 kHz, 1 = OFF
+    std::atomic<int> range { 0 };           // COMPRESSION RANGE: 0 = FULL, 36, 24, 12, 6, 3, 0 dB
+    std::atomic<bool> listen { false };     // LISTEN: hear the side chain
+    // COLOUR
     std::atomic<int> revision { 0 };        // 0 = BLUE (aggressive), 1 = BLACK (cleaner), 2 = CLEAN
     std::atomic<float> drive { 0.0f };      // extra saturation 0 .. 1
     std::atomic<int> oversampling { 1 };    // 0 = 1x, 1 = 2x, 2 = 4x
@@ -252,13 +265,24 @@ struct PadMunja
         t.setProperty ("on", on.load(), nullptr);
         t.setProperty ("input", input.load(), nullptr);
         t.setProperty ("output", output.load(), nullptr);
+        t.setProperty ("ioLink", ioLink.load(), nullptr);
         t.setProperty ("attack", attack.load(), nullptr);
         t.setProperty ("release", release.load(), nullptr);
         t.setProperty ("ratio", ratio.load(), nullptr);
         t.setProperty ("mix", mix.load(), nullptr);
         t.setProperty ("meter", meter.load(), nullptr);
-        t.setProperty ("scHpf", scHpf.load(), nullptr);
-        t.setProperty ("stereo", stereo.load(), nullptr);
+        t.setProperty ("source", source.load(), nullptr);
+        t.setProperty ("scPad", scPad.load(), nullptr);
+        t.setProperty ("scGain", scGain.load(), nullptr);
+        t.setProperty ("detection", detection.load(), nullptr);
+        t.setProperty ("timeWarp", timeWarp.load(), nullptr);
+        t.setProperty ("scEqOn", scEqOn.load(), nullptr);
+        t.setProperty ("hpf", hpf.load(), nullptr);
+        t.setProperty ("bandFreq", bandFreq.load(), nullptr);
+        t.setProperty ("bandGain", bandGain.load(), nullptr);
+        t.setProperty ("lpf", lpf.load(), nullptr);
+        t.setProperty ("range", range.load(), nullptr);
+        t.setProperty ("listen", listen.load(), nullptr);
         t.setProperty ("revision", revision.load(), nullptr);
         t.setProperty ("drive", drive.load(), nullptr);
         t.setProperty ("oversampling", oversampling.load(), nullptr);
@@ -267,20 +291,31 @@ struct PadMunja
     void fromValueTree (const juce::ValueTree& t)
     {
         on = (bool) t.getProperty ("on", false);
-        input = juce::jlimit (0.0f, 10.0f, (float) t.getProperty ("input", 3.0f));
-        output = juce::jlimit (0.0f, 10.0f, (float) t.getProperty ("output", 5.0f));
+        input = juce::jlimit (0.0f, 1.0f, (float) t.getProperty ("input", 0.5f));
+        output = juce::jlimit (0.0f, 1.0f, (float) t.getProperty ("output", 0.5f));
+        ioLink = (bool) t.getProperty ("ioLink", false);
         attack = juce::jlimit (1.0f, 7.0f, (float) t.getProperty ("attack", 4.0f));
         release = juce::jlimit (1.0f, 7.0f, (float) t.getProperty ("release", 4.0f));
         ratio = juce::jlimit (0, 4, (int) t.getProperty ("ratio", 0));
         mix = juce::jlimit (0.0f, 1.0f, (float) t.getProperty ("mix", 1.0f));
-        meter = juce::jlimit (0, 3, (int) t.getProperty ("meter", 0));
-        scHpf = juce::jlimit (0.0f, 1.0f, (float) t.getProperty ("scHpf", 0.0f));
-        stereo = juce::jlimit (0, 2, (int) t.getProperty ("stereo", 0));
+        meter = juce::jlimit (0, 2, (int) t.getProperty ("meter", 0));
+        source = juce::jlimit (0, 1, (int) t.getProperty ("source", 0));
+        scPad = juce::jlimit (-1, numPads - 1, (int) t.getProperty ("scPad", -1));
+        scGain = juce::jlimit (-24.0f, 24.0f, (float) t.getProperty ("scGain", 0.0f));
+        detection = juce::jlimit (0, 4, (int) t.getProperty ("detection", 2));
+        timeWarp = juce::jlimit (-1.0f, 1.0f, (float) t.getProperty ("timeWarp", 0.0f));
+        scEqOn = (bool) t.getProperty ("scEqOn", false);
+        hpf = juce::jlimit (0.0f, 1.0f, (float) t.getProperty ("hpf", 0.0f));
+        bandFreq = juce::jlimit (0.0f, 1.0f, (float) t.getProperty ("bandFreq", 0.5f));
+        bandGain = juce::jlimit (-15.0f, 15.0f, (float) t.getProperty ("bandGain", 0.0f));
+        lpf = juce::jlimit (0.0f, 1.0f, (float) t.getProperty ("lpf", 1.0f));
+        range = juce::jlimit (0, 6, (int) t.getProperty ("range", 0));
+        listen = (bool) t.getProperty ("listen", false);
         revision = juce::jlimit (0, 2, (int) t.getProperty ("revision", 0));
         drive = juce::jlimit (0.0f, 1.0f, (float) t.getProperty ("drive", 0.0f));
         oversampling = juce::jlimit (0, 2, (int) t.getProperty ("oversampling", 1));
     }
-    /** A pad's settings from a project: MUNJA, or the LEVELER of older projects (ON, the drive, MIX and level carried over). */
+    /** A pad's settings from a project: MUNJA, or the LEVELER of older projects (ON, the drive, the level and MIX carried over). */
     void fromPadTree (const juce::ValueTree& pad)
     {
         if (auto m = pad.getChildWithName ("MUNJA"); m.isValid()) { fromValueTree (m); return; }
@@ -288,8 +323,9 @@ struct PadMunja
         if (auto l = pad.getChildWithName ("LEVELER"); l.isValid())
         {
             on = (bool) l.getProperty ("on", false);
-            input = juce::jlimit (0.0f, 10.0f, 3.0f + ((float) l.getProperty ("input", 6.0f) - 6.0f) * 1.5f / 4.0f);
-            output = juce::jlimit (0.0f, 10.0f, 5.0f + ((float) l.getProperty ("output", 10.0f) - 10.0f) * 1.5f / 3.0f);
+            // LEVELER: INPUT 6 = 0 dB, 1.5 dB per step; OUTPUT 10 = 0 dB, 1.5 dB per step. MUNJA: 6 dB per 1/8 near the middle
+            input = juce::jlimit (0.0f, 1.0f, 0.5f + ((float) l.getProperty ("input", 6.0f) - 6.0f) * 1.5f / 48.0f);
+            output = juce::jlimit (0.0f, 1.0f, 0.5f + ((float) l.getProperty ("output", 10.0f) - 10.0f) * 1.5f / 48.0f);
             mix = juce::jlimit (0.0f, 1.0f, (float) l.getProperty ("mix", 1.0f));
         }
     }

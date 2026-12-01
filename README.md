@@ -182,28 +182,41 @@ i metronom ostaju u ritmu. Efekti se spremaju s projektom.
   Zeleno do −9 dB, žuto do 0 dB, crveno iznad 0 dB (prebučno). Najglasniji segment zadnje sekunde ostaje upaljen.
 - ZOOM klizač je uklonjen – zumira se kotačićem miša iznad valnog oblika (Shift + kotačić pomiče).
 
-## MUNJA (FET kompresor na svakom padu)
+## MUNJA (FET kompresor na svakom padu) – gumb COMP
 
-- Gumb **MUNJA** u gornjoj traci otvara crni rack FET kompresor / *peak limiter* u stilu klasičnih 1176 uređaja
-  (zamijenio je LEVELER). Prikazuje MUNJU **odabranog pada** – svaki pad ima svoju, s vlastitim postavkama; crvena pločica
-  pokazuje koji je pad. FET kompresor je poznat po munjevito brzom *attacku*, agresivnom karakteru i harmonijskoj saturaciji –
-  idealan za vokale, bubnjeve i bas.
-- **ON / OFF** prekidač (crvena lampica i osvijetljen VU-metar kad je uključena). Uključen pad dobiva oznaku FX.
-- **INPUT** (0–10): prag je fiksan, INPUT gura pad u FET stupanj – više = više kompresije i više boje (3 = 0 dB, 10 = +28 dB).
-  **OUTPUT** (0–10): *make-up* pojačanje nakon kompresije (5 = 0 dB). Dvoklik vraća početnu vrijednost.
-- **ATTACK** 1–7 (800 µs … 20 µs) i **RELEASE** 1–7 (1,1 s … 50 ms) – kao na originalu: **udesno = brže**.
-  Otpuštanje je malo programski ovisno (nakon jake kompresije se vraća sporije).
-- **RATIO** tipke **4 / 8 / 12 / 20** (veći omjer = viši prag i tvrđe koljeno; 20:1 = limiter) i **ALL** (*all buttons in*,
-  „SLAM“): vrlo tvrda krivulja koja „prebacuje“ (glasniji udarci izađu tiši), udarac prođe, pa pumpa i jako distorzira.
-- **VU-metar** s tipkama **METER**: **GR** (smanjenje pojačanja), **IN** (razina na ulazu), **OUT** (na izlazu; 0 VU = −18 dBFS), **OFF**.
-- **MIX** (DRY … WET): paralelna kompresija – suhi pad i komprimirani zajedno.
-- **Donji red (ADVANCED SIDECHAIN & COLOUR):**
-  - **SC HPF** (OFF, 20–500 Hz): filtar samo u detektoru – bas i bubanj više ne pumpaju cijeli pad;
-  - **STEREO**: LINK (isto smanjenje za L i D), DUAL (L i D zasebno), M-S (sredina i strane zasebno);
-  - **REVISION**: BLUE (rana, agresivna verzija, više parnih harmonika), BLACK (kasnija, čišća), CLEAN (bez boje, samo DRIVE);
-  - **DRIVE**: dodatna harmonijska saturacija FET stupnja;
-  - **OVERSAMPLING** 1x / 2x / 4x (kompresor i saturacija rade na višoj frekvenciji – manje *aliasinga*, više CPU-a;
-    suhi signal za MIX ide kroz iste filtre pa nema faznih problema).
+- Gumb **COMP** u gornjoj traci (uz DECK, SONG, STEP SEQ, PIANO ROLL) otvara **MUNJU**: FET kompresor / *peak limiter* u stilu
+  klasičnih 1176 uređaja, nacrtan kao dvije crne rack jedinice (zamijenio je LEVELER). Prikazuje MUNJU **odabranog pada** –
+  svaki pad ima svoju, s vlastitim postavkama; crvena pločica gore lijevo pokazuje koji je pad. FET kompresor je poznat po
+  munjevito brzom *attacku*, agresivnom karakteru i harmonijskoj saturaciji – idealan za vokale, bubnjeve i bas.
+- Kako radi (kao FET kompresor): **prag je fiksan** – INPUT gura pad u FET stupanj (više INPUT-a = više kompresije i više boje),
+  OUTPUT vraća razinu. Kod većeg omjera prag je viši, a koljeno tvrđe. *Release* je malo programski ovisan.
+  FET i *class-A* izlaz dodaju uglavnom 3. harmonik i nešto 2., više što je kompresija jača.
+
+**Gornja jedinica**
+- **INPUT** i **OUTPUT** sa skalom originala ∞, 48, 36, 30, 24, 18, 12, 6, 0 (24 = 0 dB, 0 = +24 dB, ∞ = tišina).
+  Mali gumb s lancem između njih je **LINK**: okretanje INPUT-a okreće OUTPUT na suprotnu stranu (više kompresije, ista glasnoća).
+- **ATTACK** i **RELEASE** 7 … 1 (**FAST** lijevo, **SLOW** desno): *attack* 20 µs … 800 µs, *release* 50 ms … 1,1 s.
+- **RATIO** tipke **ALL / 20 / 12 / 8 / 4**. **ALL** (*all buttons in*): vrlo tvrda krivulja koja „prebacuje“ (glasniji udarci
+  izađu tiši), udarac prođe, pa pumpa i jako distorzira; VU-kazaljka tada „udara“ kao na pravom uređaju.
+- Osvijetljen **VU-metar** s tipkama **METER**: **GR** (smanjenje pojačanja), **IN** (razina na ulazu), **OUT** (na izlazu; 0 VU = −18 dBFS).
+- **ON / OFF** prekidač s crvenom lampicom. Uključen pad dobiva oznaku FX.
+- **MIX** (DRY … 50% … COMP): paralelna kompresija.
+
+**Donja jedinica – ADVANCED SIDECHAIN CONTROL**
+- **SOURCE**: INTERNAL (pad se komprimira prema vlastitoj glasnoći) ili **EXTERNAL** – **drugi pad** pokreće kompresiju
+  (npr. kick stišava bas: na basu uključi MUNJU, SOURCE dolje na EXTERNAL i na pločici izaberi pad kicka).
+  **SC GAIN** (−24 … +24 dB): koliko jako signal ulazi u detektor.
+- **DETECTION MODE**: **REVERSED** (svaka strana se komprimira prema glasnoći druge), **DUAL** (L i D zasebno), **LINKED**
+  (isto smanjenje za obje), **MID ONLY** / **SIDE ONLY** (komprimira se samo sredina / samo strane).
+- **TIME WARP**: skalira ATTACK i RELEASE – SNAP = 4× brže … LOOSE = 4× sporije.
+- **Sidechain EQ** sa svojim **ON** prekidačem i lampicom (mijenja samo ono što detektor čuje, ne zvuk):
+  **HIGH PASS FILTER** (OFF, 20 Hz … 1,2 kHz – bas više ne pumpa cijeli pad), **BAND EQUALIZER** (FREQ 30 Hz … 16 kHz,
+  GAIN ±15 dB – npr. *de-esser* oko 6 kHz) i **LOW PASS FILTER** (3 … 20 kHz, OFF).
+- **COLOUR**: **REVISION** (BLUE = rana, agresivna verzija, više harmonika; BLACK = kasnija, čišća; CLEAN = bez boje),
+  **DRIVE** (dodatna saturacija) i **OVERSAMPLING** 1x / 2x / 4x (manje *aliasinga*, više CPU-a; suhi signal za MIX ide kroz
+  iste filtre pa nema faznih problema).
+- **COMPRESSION RANGE**: najviše koliko smije stišati – FULL, 36, 24, 12, 6, 3 ili 0 dB.
+- **LISTEN** (crvena tipka): čuješ ono što čuje detektor (*sidechain* nakon SC GAIN-a i EQ-a).
 - Na padu radi prije njegovih EFFECTS slotova; vrijedi i za VST instrument na padu, i u BOUNCE / izvozu. Sprema se s projektom.
   Stari projekti s LEVELER-om otvaraju se s MUNJOM na istim padovima (ON, INPUT, OUTPUT i MIX se prenose).
 
@@ -393,10 +406,10 @@ Gumb **DECK** (uz SONG) otvara gramofon u donjem dijelu prozora.
   bilo koji otvoreni prozor i vraća na početni zaslon (valni oblik + padovi).
 - **Uspravni raspored** (tablet i mobitel): veliki gumbi u redovima gore (transport i tempo, FILE / BROWSER / MIDI / UNDO / REDO,
   R-CLICK / CTRL / SHIFT, SAMPLING / LAZY CHOP, chop i count-in), ispod stranice **PADS** (manji valni oblik + veliki padovi 4×4),
-  **EDIT** (valni oblik, gumbi pada u dva reda, tipke, EFFECTS), **MIX**, a MUNJA, DECK, SONG, STEP SEQ, PIANO ROLL i BROWSER
+  **EDIT** (valni oblik, gumbi pada u dva reda, tipke, EFFECTS), **MIX**, a COMP (MUNJA), DECK, SONG, STEP SEQ, PIANO ROLL i BROWSER
   preko cijele širine.
 - (Raniji položeni raspored:) **Mobitel:** kompaktni raspored – dva reda tipki gore i jedna stranica ispod: **PADS** (valni oblik + padovi), **EDIT**
-  (pad: valni oblik, gumbi, tipke i njegovi EFFECTS), **MIX** (mikser); MUNJA, DECK, SONG, STEP SEQ, PIANO ROLL i BROWSER
+  (pad: valni oblik, gumbi, tipke i njegovi EFFECTS), **MIX** (mikser); COMP (MUNJA), DECK, SONG, STEP SEQ, PIANO ROLL i BROWSER
   otvaraju se preko cijelog ekrana.
 - Izrada: `android/Rezalica.jucer` (Projucer → Android Studio projekt), vidi `.github/workflows/build.yml` (posao *android*).
 
@@ -404,7 +417,7 @@ Gumb **DECK** (uz SONG) otvara gramofon u donjem dijelu prozora.
 
 1. Na GitHubu otvori **Actions**, pa zadnji uspješni **Build**.
 2. Pod **Artifacts** preuzmi `Rezalica-Setup-Windows` i raspakiraj ga.
-3. Pokreni `Rezalica-Setup-0.3.7.exe`. Instalacija stavlja program u `Program Files\Rezalica`,
+3. Pokreni `Rezalica-Setup-0.3.8.exe`. Instalacija stavlja program u `Program Files\Rezalica`,
    dodaje ga u Start izbornik i (ako je kvačica uključena) ikonu na radnu površinu.
 4. Deinstalacija: *Postavke > Aplikacije* ili *Upravljačka ploča > Programi*.
 

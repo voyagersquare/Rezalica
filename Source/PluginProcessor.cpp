@@ -228,11 +228,12 @@ void RezalicaProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
         bool used = i < rz::padChainBase;
         for (auto& slot : bus.slots) used = used || slot.owned != nullptr;
         if (i >= rz::padChainBase && i < rz::padChainBase + rz::numPads)
-            used = used || engine.getPad (i - rz::padChainBase).munja.on.load();
+            used = used || engine.getPad (i - rz::padChainBase).munja.on.load() || isMunjaSidechainSource (i - rz::padChainBase);
         if (used) bus.compensation.prepare (maxCompensation);
     }
     for (auto& d : busPreDelay) d.prepare (maxCompensation);
     for (auto& b : padBuffers) b.setSize (2, juce::jmax (1, samplesPerBlock));
+    for (auto& b : sidechainBuffers) b.setSize (2, juce::jmax (1, samplesPerBlock));
     for (auto& l : munjas) l.prepare (sampleRate);
     pendingSeqOff.fill (-1.0);
 }
@@ -627,13 +628,24 @@ void RezalicaProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
     // pads with their own effects play into their own buffers (the chains run after the voices)
     if (padBuffers[0].getNumSamples() < numSamples)
         for (auto& pb : padBuffers) pb.setSize (2, numSamples, false, false, true);
+    if (sidechainBuffers[0].getNumSamples() < numSamples)
+        for (auto& sb : sidechainBuffers) sb.setSize (2, numSamples, false, false, true);
+    // MUNJA's EXTERNAL side chains: the source pads also play into their own buffers
+    sidechainNeeded.fill (false);
+    for (int pd = 0; pd < rz::numPads; ++pd)
+    {
+        const auto& m = engine.getPad (pd).munja;
+        const int src = m.scPad.load();
+        if (m.on.load() && m.source.load() == 1 && src >= 0 && src < rz::numPads && src != pd)
+            sidechainNeeded[(size_t) src] = true;
+    }
     for (int pd = 0; pd < rz::numPads; ++pd)
     {
         auto& chain = buses[(size_t) (rz::padChainBase + pd)];
         const juce::SpinLock::ScopedTryLockType tl (chain.lock);
         if (tl.isLocked())
         {
-            bool any = engine.getPad (pd).munja.on.load();
+            bool any = engine.getPad (pd).munja.on.load() || sidechainNeeded[(size_t) pd];
             for (auto& slot : chain.slots) any = any || (slot.live != nullptr && ! slot.bypass.load());
             padHasFx[(size_t) pd] = any && chain.compensation.line.getNumSamples() > 4;
         }
@@ -765,6 +777,11 @@ void RezalicaProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
     // the pads without effects wait for the pads with effects (on every bus), then the pads' chains join them
     for (int bi = 0; bi < rz::numBuses; ++bi)
         busPreDelay[(size_t) bi].process (busBuffers[(size_t) bi].getArrayOfWritePointers(), 2, numSamples, padLatency);
+    // the side-chain sources as they play (before their own MUNJA / effects)
+    for (int pd = 0; pd < rz::numPads; ++pd)
+        if (sidechainNeeded[(size_t) pd] && padHasFx[(size_t) pd])
+            for (int ch = 0; ch < 2; ++ch)
+                sidechainBuffers[(size_t) pd].copyFrom (ch, 0, padBuffers[(size_t) pd], ch, 0, numSamples);
     for (int pd = 0; pd < rz::numPads; ++pd)
     {
         if (! padHasFx[(size_t) pd]) continue;
@@ -773,7 +790,11 @@ void RezalicaProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
         if (const auto& mj = engine.getPad (pd).munja; mj.on.load())
         {
             auto& d = munjas[(size_t) pd];
-            munjaGr[(size_t) pd] = d.process (pb, numSamples, mj);  // MUNJA first, then the EFFECTS slots
+            const int src = mj.scPad.load();
+            const juce::AudioBuffer<float>* sc = nullptr;
+            if (mj.source.load() == 1 && src >= 0 && src < rz::numPads && src != pd && sidechainNeeded[(size_t) src] && padHasFx[(size_t) src])
+                sc = &sidechainBuffers[(size_t) src];
+            munjaGr[(size_t) pd] = d.process (pb, numSamples, mj, sc);  // MUNJA first, then the EFFECTS slots
             storeMax (munjaPeak[(size_t) pd][0], d.lastInputPeak());
             storeMax (munjaPeak[(size_t) pd][1], d.lastOutputPeak());
         }
@@ -2616,7 +2637,7 @@ void RezalicaProcessor::padFromValueTree (int pad, const juce::ValueTree& t)
     ps.outputBus = juce::jlimit (-1, rz::numBuses - 1, (int) t.getProperty ("bus", -1));
     ps.effects.fromValueTree (t.getChildWithName ("FX"));
     ps.munja.fromPadTree (t);
-    if (ps.munja.on.load()) ensurePadChain (pad);
+    if (ps.munja.on.load()) { ensurePadChain (pad); if (ps.munja.scPad.load() >= 0) ensurePadChain (ps.munja.scPad.load()); }
 }
 
 RezalicaProcessor::UndoState RezalicaProcessor::captureUndoState (const juce::String& name) const
@@ -3054,7 +3075,26 @@ void RezalicaProcessor::setMunjaOn (int pad, bool on)
 {
     pad = juce::jlimit (0, rz::numPads - 1, pad);
     if (on) ensurePadChain (pad);
+    if (on && engine.getPad (pad).munja.scPad.load() >= 0) ensurePadChain (engine.getPad (pad).munja.scPad.load());
     engine.getPad (pad).munja.on = on;
+}
+
+void RezalicaProcessor::setMunjaSidechain (int pad, int sourcePad)
+{
+    pad = juce::jlimit (0, rz::numPads - 1, pad);
+    if (sourcePad >= 0 && sourcePad < rz::numPads && sourcePad != pad) ensurePadChain (sourcePad);
+    else sourcePad = -1;
+    engine.getPad (pad).munja.scPad = sourcePad;
+}
+
+bool RezalicaProcessor::isMunjaSidechainSource (int pad) const
+{
+    for (int pd = 0; pd < rz::numPads; ++pd)
+    {
+        const auto& m = engine.getPad (pd).munja;
+        if (pd != pad && m.on.load() && m.source.load() == 1 && m.scPad.load() == pad) return true;
+    }
+    return false;
 }
 
 bool RezalicaProcessor::aimMelodicAt (int pad)
@@ -3568,7 +3608,7 @@ void RezalicaProcessor::setStateInformation (const void* data, int sizeInBytes)
         olderProject = olderProject || ! p.hasProperty ("choke");
         ps.effects.fromValueTree (p.getChildWithName ("FX"));
         ps.munja.fromPadTree (p);
-        if (ps.munja.on.load()) ensurePadChain (i);
+        if (ps.munja.on.load()) { ensurePadChain (i); if (ps.munja.scPad.load() >= 0) ensurePadChain (ps.munja.scPad.load()); }
         ps.mute = (bool) p.getProperty ("mute", false);
 
         const juce::String path = p.getProperty ("file").toString();

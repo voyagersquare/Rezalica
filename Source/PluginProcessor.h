@@ -255,6 +255,9 @@ public:
     /** Message thread: does this pad have effects of its own? */
     /** MUNJA (per pad FET compressor): switch it on / off (message thread: prepares the pad's chain). */
     void setMunjaOn (int pad, bool on);
+    /** MUNJA's EXTERNAL side chain: the pad 'sourcePad' drives the compression of 'pad' (-1 = none). Message thread. */
+    void setMunjaSidechain (int pad, int sourcePad);
+    bool isMunjaSidechainSource (int pad) const;
     /** The pad's level meters (IN = as it plays, before MUNJA / effects; OUT = after them): the loudest
         peak since the last call (linear), channel 0 = L, 1 = R. Message thread; reading resets it. */
     float takePadPeak (int pad, bool output, int channel)
@@ -446,6 +449,8 @@ private:
     std::array<rz::MunjaDsp, rz::numPads> munjas;                   // audio thread
     std::array<std::atomic<float>, rz::numPads> munjaGr {};
     std::array<std::array<std::atomic<float>, 2>, rz::numPads> munjaPeak {};   // MUNJA IN, OUT (max since read)
+    std::array<juce::AudioBuffer<float>, rz::numPads> sidechainBuffers;   // EXTERNAL side-chain pads as they play
+    std::array<bool, rz::numPads> sidechainNeeded {};                     // audio thread
     std::array<std::array<std::atomic<float>, 4>, rz::numPads> padMeter {};   // IN L, IN R, OUT L, OUT R (max since read)
     static void storeMax (std::atomic<float>& a, float v)
     {
