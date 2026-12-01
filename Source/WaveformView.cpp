@@ -9,8 +9,8 @@ WaveformView::WaveformView (RezalicaProcessor& p) : processor (p)
     setWantsKeyboardFocus (false);
 
     // the level meters in the top strip (the zoom slider is gone: the mouse wheel zooms)
-    inMeter.setTooltip ("IN: the pad's level as it plays (sample or instrument, with GAIN / PAN), before its LEVELER and EFFECTS");
-    outMeter.setTooltip ("OUT: the pad's level after its LEVELER and EFFECTS (what goes on to the mixer)");
+    inMeter.setTooltip ("IN: the pad's level as it plays (sample or instrument, with GAIN / PAN), before its MUNJA and EFFECTS");
+    outMeter.setTooltip ("OUT: the pad's level after its MUNJA and EFFECTS (what goes on to the mixer)");
     addAndMakeVisible (inMeter);
     addAndMakeVisible (outMeter);
 

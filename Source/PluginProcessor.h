@@ -10,7 +10,7 @@
 #include "FxChain.h"
 #include "MasterFx.h"
 #include "Recorder.h"
-#include "Leveler.h"
+#include "Munja.h"
 #include "LoopbackCapture.h"
 #include "Mixer.h"
 #include "Turntable.h"
@@ -253,17 +253,19 @@ public:
     /** 0 = MASTER, 1..4 = BUS A..D, rz::deckChain = the DECK's effects. */
     rz::MixerBus& getBus (int bus) noexcept { return buses[(size_t) juce::jlimit (0, rz::numEffectChains - 1, bus)]; }
     /** Message thread: does this pad have effects of its own? */
-    /** LEVELER (per pad): switch it on / off (message thread: prepares the pad's chain). */
-    void setLevelerOn (int pad, bool on);
-    /** The gain reduction of the pad's LEVELER right now (dB), for its meter. */
-    /** The pad's level meters (IN = as it plays, before the LEVELER / effects; OUT = after them): the loudest
+    /** MUNJA (per pad FET compressor): switch it on / off (message thread: prepares the pad's chain). */
+    void setMunjaOn (int pad, bool on);
+    /** The pad's level meters (IN = as it plays, before MUNJA / effects; OUT = after them): the loudest
         peak since the last call (linear), channel 0 = L, 1 = R. Message thread; reading resets it. */
     float takePadPeak (int pad, bool output, int channel)
     {
         pad = juce::jlimit (0, rz::numPads - 1, pad);
         return padMeter[(size_t) pad][(size_t) ((output ? 2 : 0) + (channel & 1))].exchange (0.0f);
     }
-    float getLevelerReduction (int pad) const { return levelerGr[(size_t) juce::jlimit (0, rz::numPads - 1, pad)].load(); }
+    /** The gain reduction of the pad's MUNJA right now (dB), for its VU meter. */
+    float getMunjaReduction (int pad) const { return munjaGr[(size_t) juce::jlimit (0, rz::numPads - 1, pad)].load(); }
+    /** MUNJA's own IN / OUT peaks (linear, the loudest since the last call; reading resets it), for its VU meter. */
+    float takeMunjaPeak (int pad, bool output) { return munjaPeak[(size_t) juce::jlimit (0, rz::numPads - 1, pad)][output ? 1 : 0].exchange (0.0f); }
     bool padHasEffects (int pad) const
     {
         for (auto& slot : buses[(size_t) (rz::padChainBase + juce::jlimit (0, rz::numPads - 1, pad))].slots)
@@ -441,8 +443,9 @@ private:
     juce::AudioBuffer<float> deckBuffer;                 // the DECK this block, through its effects
     std::array<juce::AudioBuffer<float>, rz::numPads> padBuffers;   // pads with their own effects play here first
     std::array<bool, rz::numPads> padHasFx {};                      // audio thread
-    std::array<rz::LevelerDsp, rz::numPads> levelers;               // audio thread
-    std::array<std::atomic<float>, rz::numPads> levelerGr {};
+    std::array<rz::MunjaDsp, rz::numPads> munjas;                   // audio thread
+    std::array<std::atomic<float>, rz::numPads> munjaGr {};
+    std::array<std::array<std::atomic<float>, 2>, rz::numPads> munjaPeak {};   // MUNJA IN, OUT (max since read)
     std::array<std::array<std::atomic<float>, 4>, rz::numPads> padMeter {};   // IN L, IN R, OUT L, OUT R (max since read)
     static void storeMax (std::atomic<float>& a, float v)
     {

@@ -228,48 +228,72 @@ struct PadFx
     void reset() { fromValueTree (juce::ValueTree ("FX")); }
 };
 
-/** Per-pad LEVELER: a leveling amplifier (compressor) in the style of the classic program-dependent
-    tube levelers. INPUT drives it into compression, OUTPUT sets the level after it. */
-struct PadLeveler
+/** Per-pad MUNJA: a FET compressor / peak limiter in the style of the classic 1176-type units (see Munja.h).
+    INPUT drives the pad into the fixed threshold, OUTPUT is the make-up gain. */
+struct PadMunja
 {
     std::atomic<bool> on { false };
-    std::atomic<float> input { 6.0f };      // 0 .. 20 (6 = unity gain into the compressor)
-    std::atomic<float> output { 10.0f };    // 0 .. 20 (10 = 0 dB)
-    std::atomic<int> mode { 0 };            // 0 = SINGLE, 1 = DOUBLE, 2 = TRIPLE (release stages)
-    std::atomic<float> recovery { 0.5f };   // 0 = SLOW .. 1 = FAST
-    // extras the original does not have
-    std::atomic<int> attack { 0 };          // 0 = AUTO (program), 1..6 = 0.3, 1, 3, 10, 30, 100 ms
-    std::atomic<int> ratio { 0 };           // 0 = AUTO (grows with level, 2:1 .. 8:1), 1..4 = 2:1, 4:1, 8:1, 20:1
+    std::atomic<float> input { 3.0f };      // 0 .. 10 (3 = 0 dB into the FET stage, 10 = +28 dB)
+    std::atomic<float> output { 5.0f };     // 0 .. 10 (5 = 0 dB make-up)
+    std::atomic<float> attack { 4.0f };     // 1 .. 7 (1 = 800 us, 7 = 20 us: clockwise is faster)
+    std::atomic<float> release { 4.0f };    // 1 .. 7 (1 = 1.1 s, 7 = 50 ms)
+    std::atomic<int> ratio { 0 };           // 0..3 = 4:1, 8:1, 12:1, 20:1; 4 = ALL (all buttons in)
     std::atomic<float> mix { 1.0f };        // 0 = dry .. 1 = all compressed (parallel compression)
-    std::atomic<int> character { 0 };       // 0 = TUBE (vari-mu style), 1 = DIODE (the diode-shunt compressor)
+    std::atomic<int> meter { 0 };           // VU meter: 0 = GR, 1 = IN, 2 = OUT, 3 = OFF
+    std::atomic<float> scHpf { 0.0f };      // side-chain high-pass: 0 = OFF, up to 1 = 500 Hz
+    std::atomic<int> stereo { 0 };          // 0 = STEREO LINK, 1 = DUAL MONO, 2 = MID-SIDE
+    std::atomic<int> revision { 0 };        // 0 = BLUE (aggressive), 1 = BLACK (cleaner), 2 = CLEAN
+    std::atomic<float> drive { 0.0f };      // extra saturation 0 .. 1
+    std::atomic<int> oversampling { 1 };    // 0 = 1x, 1 = 2x, 2 = 4x
 
     juce::ValueTree toValueTree() const
     {
-        juce::ValueTree t ("LEVELER");
+        juce::ValueTree t ("MUNJA");
         t.setProperty ("on", on.load(), nullptr);
         t.setProperty ("input", input.load(), nullptr);
         t.setProperty ("output", output.load(), nullptr);
-        t.setProperty ("mode", mode.load(), nullptr);
-        t.setProperty ("recovery", recovery.load(), nullptr);
         t.setProperty ("attack", attack.load(), nullptr);
+        t.setProperty ("release", release.load(), nullptr);
         t.setProperty ("ratio", ratio.load(), nullptr);
         t.setProperty ("mix", mix.load(), nullptr);
-        t.setProperty ("character", character.load(), nullptr);
+        t.setProperty ("meter", meter.load(), nullptr);
+        t.setProperty ("scHpf", scHpf.load(), nullptr);
+        t.setProperty ("stereo", stereo.load(), nullptr);
+        t.setProperty ("revision", revision.load(), nullptr);
+        t.setProperty ("drive", drive.load(), nullptr);
+        t.setProperty ("oversampling", oversampling.load(), nullptr);
         return t;
     }
     void fromValueTree (const juce::ValueTree& t)
     {
         on = (bool) t.getProperty ("on", false);
-        input = juce::jlimit (0.0f, 20.0f, (float) t.getProperty ("input", 6.0f));
-        output = juce::jlimit (0.0f, 20.0f, (float) t.getProperty ("output", 10.0f));
-        mode = juce::jlimit (0, 2, (int) t.getProperty ("mode", 0));
-        recovery = juce::jlimit (0.0f, 1.0f, (float) t.getProperty ("recovery", 0.5f));
-        attack = juce::jlimit (0, 6, (int) t.getProperty ("attack", 0));
+        input = juce::jlimit (0.0f, 10.0f, (float) t.getProperty ("input", 3.0f));
+        output = juce::jlimit (0.0f, 10.0f, (float) t.getProperty ("output", 5.0f));
+        attack = juce::jlimit (1.0f, 7.0f, (float) t.getProperty ("attack", 4.0f));
+        release = juce::jlimit (1.0f, 7.0f, (float) t.getProperty ("release", 4.0f));
         ratio = juce::jlimit (0, 4, (int) t.getProperty ("ratio", 0));
         mix = juce::jlimit (0.0f, 1.0f, (float) t.getProperty ("mix", 1.0f));
-        character = juce::jlimit (0, 1, (int) t.getProperty ("character", 0));
+        meter = juce::jlimit (0, 3, (int) t.getProperty ("meter", 0));
+        scHpf = juce::jlimit (0.0f, 1.0f, (float) t.getProperty ("scHpf", 0.0f));
+        stereo = juce::jlimit (0, 2, (int) t.getProperty ("stereo", 0));
+        revision = juce::jlimit (0, 2, (int) t.getProperty ("revision", 0));
+        drive = juce::jlimit (0.0f, 1.0f, (float) t.getProperty ("drive", 0.0f));
+        oversampling = juce::jlimit (0, 2, (int) t.getProperty ("oversampling", 1));
     }
-    void reset() { fromValueTree (juce::ValueTree ("LEVELER")); }
+    /** A pad's settings from a project: MUNJA, or the LEVELER of older projects (ON, the drive, MIX and level carried over). */
+    void fromPadTree (const juce::ValueTree& pad)
+    {
+        if (auto m = pad.getChildWithName ("MUNJA"); m.isValid()) { fromValueTree (m); return; }
+        reset();
+        if (auto l = pad.getChildWithName ("LEVELER"); l.isValid())
+        {
+            on = (bool) l.getProperty ("on", false);
+            input = juce::jlimit (0.0f, 10.0f, 3.0f + ((float) l.getProperty ("input", 6.0f) - 6.0f) * 1.5f / 4.0f);
+            output = juce::jlimit (0.0f, 10.0f, 5.0f + ((float) l.getProperty ("output", 10.0f) - 10.0f) * 1.5f / 3.0f);
+            mix = juce::jlimit (0.0f, 1.0f, (float) l.getProperty ("mix", 1.0f));
+        }
+    }
+    void reset() { fromValueTree (juce::ValueTree ("MUNJA")); }
 };
 
 /** Per-pad settings. Written by the UI, read by the audio thread. */
@@ -289,14 +313,14 @@ struct PadSettings
     std::atomic<int> chokeGroup { 0 };     // 1..8: a hit stops the other pads of the same group (0 = none)
     std::atomic<int> outputBus { -1 };     // mixer bus: -1 = like its bank, 0 = MASTER, 1..4 = BUS A..D
     PadFx effects;                         // this pad's own effect chain settings
-    PadLeveler leveler;                    // this pad's LEVELER (compressor)
+    PadMunja munja;                        // this pad's MUNJA (FET compressor)
 
     void resetPlayback()
     {
         gainDb = 0.0f; pan = 0.0f; pitch = 0.0f; attackMs = 1.0f; releaseMs = 30.0f;
         loop = false; reverse = false; gate = false; mute = false; chokeGroup = 0; outputBus = -1;
         effects.reset();
-        leveler.reset();
+        munja.reset();
     }
 };
 
@@ -397,7 +421,7 @@ public:
     std::atomic<int> playedCounter { 0 };
     std::atomic<int> lastSequencedPad { -1 };   // last pad hit by the step sequencer / piano roll
     std::atomic<int> sequencedCounter { 0 };
-    /** Audio thread: the loudest sample each pad played this block (before its LEVELER / effects). */
+    /** Audio thread: the loudest sample each pad played this block (before its MUNJA / effects). */
     std::array<float, numPads> padPeakL {}, padPeakR {};
     void clearPadPeaks() { padPeakL.fill (0.0f); padPeakR.fill (0.0f); }
 

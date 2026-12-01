@@ -6,7 +6,7 @@
 namespace rz
 {
 /** A pad level meter in the top strip of the sample screen: two rows (L, R) of LED segments,
-    green up to -9 dB, yellow to 0 dB, red above. IN = the pad as it plays (before its LEVELER / effects),
+    green up to -9 dB, yellow to 0 dB, red above. IN = the pad as it plays (before its MUNJA / effects),
     OUT = after them. Falls back smoothly; the loudest segment of the last second stays lit. */
 class PadLevelMeter : public juce::Component,
                       public juce::SettableTooltipClient,

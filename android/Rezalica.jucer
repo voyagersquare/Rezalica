@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <JUCERPROJECT id="RzAnd1" name="Rezalica" projectType="audioplug" useAppConfig="0"
-              addUsingNamespaceToJuceHeader="0" jucerFormatVersion="1" version="0.3.6"
+              addUsingNamespaceToJuceHeader="0" jucerFormatVersion="1" version="0.3.7"
               companyName="Rezalica" bundleIdentifier="com.rezalica.sampler"
               pluginFormats="buildStandalone" pluginName="Rezalica" pluginDesc="Rezalica sampler"
               pluginManufacturer="Rezalica" pluginManufacturerCode="Rzlc" pluginCode="Rz16"
@@ -23,10 +23,10 @@
       <FILE id="FIuxgG" name="ExportDialog.h" compile="0" resource="0" file="../Source/ExportDialog.h"/>
       <FILE id="M1t3aj" name="FxChain.h" compile="0" resource="0" file="../Source/FxChain.h"/>
       <FILE id="n3Q80B" name="LedDisplay.h" compile="0" resource="0" file="../Source/LedDisplay.h"/>
-      <FILE id="jCMnbu" name="Leveler.h" compile="0" resource="0" file="../Source/Leveler.h"/>
-      <FILE id="sahvFS" name="LevelerPanel.cpp" compile="1" resource="0"
-            file="../Source/LevelerPanel.cpp"/>
-      <FILE id="6iO7Mm" name="LevelerPanel.h" compile="0" resource="0" file="../Source/LevelerPanel.h"/>
+      <FILE id="jCMnbu" name="Munja.h" compile="0" resource="0" file="../Source/Munja.h"/>
+      <FILE id="sahvFS" name="MunjaPanel.cpp" compile="1" resource="0"
+            file="../Source/MunjaPanel.cpp"/>
+      <FILE id="6iO7Mm" name="MunjaPanel.h" compile="0" resource="0" file="../Source/MunjaPanel.h"/>
       <FILE id="DTRlK1" name="LookAndFeel.h" compile="0" resource="0" file="../Source/LookAndFeel.h"/>
       <FILE id="Lt4HPN" name="LoopbackCapture.cpp" compile="1" resource="0"
             file="../Source/LoopbackCapture.cpp"/>

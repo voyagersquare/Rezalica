@@ -2811,9 +2811,9 @@ int main (int argc, char** argv)
     }
 
     {
-        std::cout << "LEVELER (per pad)\n";
-        rz::PadLeveler p;
-        rz::LevelerDsp d;
+        std::cout << "MUNJA (per pad FET compressor)\n";
+        rz::PadMunja p;
+        rz::MunjaDsp d;
         d.prepare (48000.0);
         auto run = [&] (float amp, int blocks)
         {
@@ -2828,71 +2828,149 @@ int main (int argc, char** argv)
             return std::pair<float, float> { gr, peak };
         };
         p.on = true;
-        const auto quiet = run (0.01f, 50);
-        d.reset();
-        const auto loud = run (0.9f, 200);
-        std::cout << "       quiet: GR " << quiet.first << " dB peak " << quiet.second << ";  loud: GR " << loud.first << " dB peak " << loud.second << "\n";
-        check (quiet.first < 0.1f && std::abs (quiet.second - 0.01f) < 0.002f, "a quiet signal passes unchanged");
-        check (loud.first > 6.0f && loud.second < 0.9f * 0.6f, "a loud one is leveled (several dB of compression)");
-        p.input = 20.0f;
-        d.reset();
-        const auto driven = run (0.3f, 200);
-        p.input = 0.0f;
-        d.reset();
-        const auto soft = run (0.3f, 200);
-        check (driven.first > soft.first + 6.0f, "more INPUT = more compression");
-        check (rz::LevelerDsp::gainReductionDb (-40.0f) == 0.0f && rz::LevelerDsp::gainReductionDb (0.0f) > 8.0f, "soft knee curve");
+        p.revision = 2;        // CLEAN: the level tests without the colour
+        for (int osSel : { 0, 1, 2 })
+        {
+            p.oversampling = osSel;
+            d.reset();
+            const auto quiet = run (0.01f, 50);
+            d.reset();
+            const auto loud = run (0.9f, 200);
+            std::cout << "       " << (1 << osSel) << "x  quiet: GR " << quiet.first << " dB peak " << quiet.second << ";  loud: GR " << loud.first << " dB peak " << loud.second << "\n";
+            check (quiet.first < 0.1f && std::abs (quiet.second - 0.01f) < 0.0015f, (juce::String ("a quiet signal passes unchanged (") + juce::String (1 << osSel) + "x)").toRawUTF8());
+            check (loud.first > 10.0f && loud.second < 0.9f * 0.4f, (juce::String ("a loud one is compressed hard (") + juce::String (1 << osSel) + "x)").toRawUTF8());
+        }
+        p.oversampling = 1;
+        p.input = 10.0f; d.reset(); const auto driven = run (0.1f, 200);
+        p.input = 0.0f;  d.reset(); const auto soft = run (0.1f, 200);
+        check (driven.first > soft.first + 10.0f, "more INPUT = more compression (fixed threshold)");
+        p.input = 3.0f;
+        check (rz::MunjaDsp::gainReductionDb (-40.0f, 0) == 0.0f && rz::MunjaDsp::gainReductionDb (0.0f, 0) > 12.0f, "4:1 curve");
+        check (rz::MunjaDsp::gainReductionDb (0.0f, 3) > rz::MunjaDsp::gainReductionDb (0.0f, 0), "20:1 squeezes more than 4:1 on loud peaks");
+        check (rz::MunjaDsp::gainReductionDb (-17.0f, 0) > rz::MunjaDsp::gainReductionDb (-17.0f, 3), "a higher ratio has a higher threshold");
+        check (rz::MunjaDsp::gainReductionDb (0.0f, 4) > 24.0f, "ALL: overshooting curve (more reduction than the level over the threshold)");
+        check (std::abs (rz::MunjaDsp::attackSeconds (1.0f) - 800.0e-6f) < 1.0e-6f && std::abs (rz::MunjaDsp::attackSeconds (7.0f) - 20.0e-6f) < 1.0e-7f
+               && std::abs (rz::MunjaDsp::releaseSeconds (1.0f) - 1.1f) < 1.0e-4f && std::abs (rz::MunjaDsp::releaseSeconds (7.0f) - 0.05f) < 1.0e-4f,
+               "ATTACK 800 us .. 20 us and RELEASE 1.1 s .. 50 ms, 7 = fastest");
 
-        // the extras: MIX (parallel), RATIO, CHARACTER (DIODE), ATTACK
-        p.input = 16.0f;
-        p.mix = 0.0f;
-        d.reset();
-        const auto dryOnly = run (0.5f, 100);
-        check (std::abs (dryOnly.second - 0.5f) < 0.01f, "MIX at DRY: the pad comes through untouched (OUTPUT at 0 dB)");
-        p.mix = 1.0f;
-        d.reset();
-        const auto wetOnly = run (0.5f, 100);
-        p.mix = 0.5f;
-        d.reset();
-        const auto half = run (0.5f, 100);
+        // MIX: dry passes untouched, half is between
+        p.input = 8.0f;
+        p.mix = 0.0f; d.reset(); const auto dryOnly = run (0.5f, 100);
+        p.mix = 1.0f; d.reset(); const auto wetOnly = run (0.5f, 100);
+        p.mix = 0.5f; d.reset(); const auto half = run (0.5f, 100);
+        std::cout << "       MIX dry " << dryOnly.second << " half " << half.second << " wet " << wetOnly.second << "\n";
+        check (std::abs (dryOnly.second - 0.5f) < 0.01f, "MIX at DRY: the pad comes through untouched (also through the 2x filters)");
         check (half.second > wetOnly.second && half.second < dryOnly.second, "MIX in the middle: between compressed and dry");
         p.mix = 1.0f;
-        p.ratio = 1; d.reset(); const auto r2 = run (0.5f, 100);
-        p.ratio = 4; d.reset(); const auto r20 = run (0.5f, 100);
-        check (r20.first > r2.first + 3.0f, "RATIO 20:1 compresses much more than 2:1");
-        p.ratio = 0;
-        p.character = 1; d.reset(); const auto dio = run (0.5f, 200);
-        std::cout << "       DIODE: GR " << dio.first << " dB, peak " << dio.second << "\n";
-        check (dio.first > 3.0f && dio.second < 0.5f * juce::Decibels::decibelsToGain (15.0f), "DIODE character levels too (feedback detector)");
-        p.character = 0;
-        // ATTACK: 100 ms lets the start of a hit through much louder than 0.3 ms
-        auto onsetPeak = [&] (int attackSel)
+        p.input = 3.0f;
+
+        // ATTACK: 1 (slow) lets the start of a hit through louder than 7 (fast)
+        auto onsetPeak = [&] (float att)
         {
-            p.attack = attackSel;
+            p.attack = att;
             d.reset();
-            juce::AudioBuffer<float> b (2, 480);
-            for (int i = 0; i < 480; ++i) { const float s = 0.5f * std::sin ((float) i * 0.3f); b.setSample (0, i, s); b.setSample (1, i, s); }
-            d.process (b, 480, p);
-            return b.getMagnitude (0, 240, 240);
+            juce::AudioBuffer<float> b (2, 96);
+            for (int i = 0; i < 96; ++i) { const float s = 0.9f * std::sin ((float) i * 0.3f); b.setSample (0, i, s); b.setSample (1, i, s); }
+            d.process (b, 96, p);
+            return b.getMagnitude (0, 10, 30);
         };
-        check (onsetPeak (6) > onsetPeak (1) * 1.5f, "ATTACK: a slow attack lets the start of the hit through");
-        p.attack = 0;
-        p.input = 6.0f;
+        check (onsetPeak (1.0f) > onsetPeak (7.0f) * 1.3f, "ATTACK: a slow attack lets the start of the hit through");
+        p.attack = 4.0f;
+
+        // RELEASE: after a loud burst, the fast release recovers sooner
+        auto afterBurst = [&] (float rel)
+        {
+            p.release = rel;
+            d.reset();
+            run (0.9f, 40);
+            juce::AudioBuffer<float> b (2, 4800);
+            for (int i = 0; i < 4800; ++i) { const float s = 0.05f * std::sin ((float) i * 0.05f); b.setSample (0, i, s); b.setSample (1, i, s); }
+            d.process (b, 4800, p);
+            return b.getMagnitude (0, 4000, 800);
+        };
+        check (afterBurst (7.0f) > afterBurst (1.0f) * 1.5f, "RELEASE: 7 recovers much faster than 1");
+        p.release = 4.0f;
+
+        // SC HPF: a deep bass hardly drives the detector with the filter at 500 Hz
+        auto bassGr = [&] (float hpf)
+        {
+            p.scHpf = hpf;
+            d.reset();
+            juce::AudioBuffer<float> b (2, 512);
+            float gr = 0.0f;
+            for (int k = 0; k < 100; ++k)
+            {
+                for (int i = 0; i < 512; ++i) { const float s = 0.8f * std::sin ((float) (k * 512 + i) * 2.0f * 3.14159265f * 40.0f / 48000.0f); b.setSample (0, i, s); b.setSample (1, i, s); }
+                gr = d.process (b, 512, p);
+            }
+            return gr;
+        };
+        const float grNoHpf = bassGr (0.0f), grHpf = bassGr (1.0f);
+        std::cout << "       40 Hz bass: GR " << grNoHpf << " dB, with SC HPF 500 Hz " << grHpf << " dB\n";
+        check (grNoHpf > grHpf + 10.0f, "SC HPF: the bass no longer drives the compression");
+        p.scHpf = 0.0f;
+
+        // STEREO: DUAL compresses only the loud side, LINK both
+        auto sideLevels = [&] (int mode)
+        {
+            p.stereo = mode;
+            d.reset();
+            juce::AudioBuffer<float> b (2, 512);
+            for (int k = 0; k < 100; ++k)
+            {
+                for (int i = 0; i < 512; ++i) { const float s = std::sin ((float) (k * 512 + i) * 0.05f); b.setSample (0, i, 0.9f * s); b.setSample (1, i, 0.02f * s); }
+                d.process (b, 512, p);
+            }
+            return b.getMagnitude (1, 0, 512);
+        };
+        const float rLink = sideLevels (0), rDual = sideLevels (1);
+        check (rDual > rLink * 3.0f && std::abs (rDual - 0.02f) < 0.004f, "STEREO: DUAL MONO leaves the quiet side alone, LINK pulls it down too");
+        p.stereo = 0;
+
+        // REVISION / DRIVE: BLUE adds harmonics, CLEAN does not
+        auto thd = [&] (int rev, float drive)
+        {
+            p.revision = rev; p.drive = drive; p.input = 0.0f; p.output = 5.0f;
+            d.reset();
+            juce::AudioBuffer<float> b (2, 4096);
+            for (int k = 0; k < 4; ++k)
+            {
+                for (int i = 0; i < 4096; ++i) { const float s = 0.7f * std::sin (2.0f * 3.14159265f * 375.0f * (float) (k * 4096 + i) / 48000.0f); b.setSample (0, i, s); b.setSample (1, i, s); }
+                d.process (b, 4096, p);
+            }
+            // the energy of the 2nd and 3rd harmonics relative to the fundamental (simple DFT)
+            auto bin = [&] (float hz) { double re = 0, im = 0; for (int i = 0; i < 4096; ++i) { const double ph = 2.0 * 3.141592653589793 * hz * i / 48000.0; re += b.getSample (0, i) * std::cos (ph); im += b.getSample (0, i) * std::sin (ph); } return std::sqrt (re * re + im * im); };
+            return (float) ((bin (750.0f) + bin (1125.0f)) / bin (375.0f));
+        };
+        const float hClean = thd (2, 0.0f), hBlue = thd (0, 0.0f), hDrive = thd (0, 1.0f);
+        std::cout << "       harmonics: CLEAN " << hClean << ", BLUE " << hBlue << ", BLUE + DRIVE " << hDrive << "\n";
+        check (hBlue > hClean * 5.0f && hDrive > hBlue * 1.5f, "REVISION BLUE and DRIVE add harmonics, CLEAN stays clean");
+        p.revision = 0; p.drive = 0.0f; p.input = 3.0f;
+
+        // older projects: the LEVELER's ON and MIX carry over
+        {
+            juce::ValueTree pad ("PAD"), lev ("LEVELER");
+            lev.setProperty ("on", true, nullptr); lev.setProperty ("mix", 0.4f, nullptr); lev.setProperty ("input", 6.0f, nullptr);
+            pad.appendChild (lev, nullptr);
+            rz::PadMunja q;
+            q.fromPadTree (pad);
+            check (q.on.load() && std::abs (q.mix.load() - 0.4f) < 1.0e-4f && std::abs (q.input.load() - 3.0f) < 1.0e-4f, "an older project's LEVELER comes back as MUNJA");
+        }
 
         // on a pad: switched on through the processor, saved with the pad
         auto tp = std::make_unique<RezalicaProcessor> (false);
         auto& t = *tp;
         t.prepareToPlay (48000.0, 512);
-        t.setLevelerOn (3, true);
-        t.getEngine().getPad (3).leveler.input = 15.0f;
+        t.setMunjaOn (3, true);
+        t.getEngine().getPad (3).munja.input = 7.5f;
         juce::MemoryBlock st;
         t.getStateInformation (st);
         auto t2 = std::make_unique<RezalicaProcessor> (false);
         t2->setStateInformation (st.getData(), (int) st.getSize());
-        check (t2->getEngine().getPad (3).leveler.on.load() && std::abs (t2->getEngine().getPad (3).leveler.input.load() - 15.0f) < 1.0e-4f
-               && ! t2->getEngine().getPad (2).leveler.on.load(), "the pad's LEVELER is saved with the project");
+        check (t2->getEngine().getPad (3).munja.on.load() && std::abs (t2->getEngine().getPad (3).munja.input.load() - 7.5f) < 1.0e-4f
+               && ! t2->getEngine().getPad (2).munja.on.load(), "the pad's MUNJA is saved with the project");
 
-        // IN / OUT meters: a pad without processing shows the same at both; with the LEVELER driven hard, OUT is lower
+        // IN / OUT meters: a pad without processing shows the same at both; with MUNJA driven hard, OUT is lower
         {
             auto clickFile = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("rezalica_meter.wav");
             {
@@ -2915,13 +2993,13 @@ int main (int argc, char** argv)
                 return std::pair<float, float> { in, out };
             };
             const auto dry = play();
-            t.setLevelerOn (7, true);
-            t.getEngine().getPad (7).leveler.input = 20.0f;
-            t.getEngine().getPad (7).leveler.output = 10.0f;
+            t.setMunjaOn (7, true);
+            t.getEngine().getPad (7).munja.input = 10.0f;
+            t.getEngine().getPad (7).munja.output = 5.0f;
             const auto wet = play();
-            std::cout << "       meters: dry IN " << dry.first << " OUT " << dry.second << ";  LEVELER IN " << wet.first << " OUT " << wet.second << "\n";
+            std::cout << "       meters: dry IN " << dry.first << " OUT " << dry.second << ";  MUNJA IN " << wet.first << " OUT " << wet.second << "\n";
             check (dry.first > 0.3f && std::abs (dry.first - dry.second) < 1.0e-4f, "IN and OUT meters: the same without processing");
-            check (std::abs (wet.first - dry.first) < 0.05f && wet.second < wet.first * 0.8f, "OUT shows the pad after its LEVELER");
+            check (std::abs (wet.first - dry.first) < 0.05f && wet.second < wet.first * 0.8f, "OUT shows the pad after its MUNJA");
             clickFile.deleteFile();
         }
     }
