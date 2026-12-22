@@ -11,20 +11,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Steinberg ASIO SDK (for ASIO drivers like ASIO4ALL in the standalone app).
-      # If the download fails the build continues without ASIO.
+      # Steinberg ASIO SDK 2.3.3 (for ASIO drivers like ASIO4ALL in the standalone app).
+      # Pinned because ASIO SDK 2.3.5+ uses ASIOInt32*, which JUCE 8/9's juce_ASIO_windows.cpp does not support yet.
+      # If the download fails or is incompatible, the build continues without ASIO.
       - name: Get ASIO SDK
         shell: pwsh
         continue-on-error: true
         run: |
           $ProgressPreference = 'SilentlyContinue'
-          Invoke-WebRequest -Uri "https://www.steinberg.net/asiosdk" -OutFile asiosdk.zip -UserAgent "Mozilla/5.0" -MaximumRedirection 10
+          Invoke-WebRequest -Uri "https://download.steinberg.net/sdk_downloads/asiosdk_2.3.3_2019-06-14.zip" -OutFile asiosdk.zip -UserAgent "Mozilla/5.0" -MaximumRedirection 10
           Expand-Archive asiosdk.zip -DestinationPath asiosdk
           $h = Get-ChildItem asiosdk -Recurse -Filter iasiodrv.h | Select-Object -First 1
           if ($h) {
-            $root = Split-Path (Split-Path $h.FullName)
-            "ASIO_SDK=$root" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-            Write-Host "ASIO SDK found at $root"
+            if (Select-String -Path $h.FullName -Pattern "ASIOInt32" -Quiet) {
+              Write-Host "ASIO SDK uses ASIOInt32 (incompatible with JUCE); building without ASIO"
+            } else {
+              $root = Split-Path (Split-Path $h.FullName)
+              "ASIO_SDK=$root" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+              Write-Host "ASIO SDK found at $root"
+            }
           } else { Write-Host "iasiodrv.h not found in the download" }
 
       - name: Configure
