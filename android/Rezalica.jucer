@@ -91,6 +91,20 @@
             file="../Resources/RezalicaIcon.png"/>
       <FILE id="2PYo4O" name="RezalicaAppIcon.png" compile="0" resource="1"
             file="../Resources/RezalicaAppIcon.png"/>
+      <FILE id="rkRdOf" name="rocker_red_off.png" compile="0" resource="1"
+            file="../Resources/rocker_red_off.png"/>
+      <FILE id="rkRdOn" name="rocker_red_on.png" compile="0" resource="1"
+            file="../Resources/rocker_red_on.png"/>
+      <FILE id="rkDkOf" name="rocker_dark_off.png" compile="0" resource="1"
+            file="../Resources/rocker_dark_off.png"/>
+      <FILE id="rkDkOn" name="rocker_dark_on.png" compile="0" resource="1"
+            file="../Resources/rocker_dark_on.png"/>
+      <FILE id="knbMtl" name="knob_metal.png" compile="0" resource="1"
+            file="../Resources/knob_metal.png"/>
+      <FILE id="chsScr" name="chassis_screw.png" compile="0" resource="1"
+            file="../Resources/chassis_screw.png"/>
+      <FILE id="mtlPlt" name="metal_plate.png" compile="0" resource="1"
+            file="../Resources/metal_plate.png"/>
     </GROUP>
   </MAINGROUP>
   <MODULES>

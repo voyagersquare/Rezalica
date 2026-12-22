@@ -1,30 +1,70 @@
 #pragma once
 
 #include <juce_gui_basics/juce_gui_basics.h>
+#include "BinaryData.h"
 
 namespace rz::colours
 {
-// hardware-sampler palette: black panels, red print, silver faceplate, cream pads
-inline const juce::Colour background { 0xff121213 };
-inline const juce::Colour panel { 0xff1a1a1c };
-inline const juce::Colour panelLight { 0xff2a2a2e };
-inline const juce::Colour outline { 0xff3a3a3f };
-inline const juce::Colour accent { 0xffe8423f };   // red print / LEDs
+// hardware-sampler palette: black panels, red print, silver brushed metal faceplate, cream pads
+inline const juce::Colour background { 0xff111214 };
+inline const juce::Colour panel { 0xff17181b };
+inline const juce::Colour panelLight { 0xff282a2f };
+inline const juce::Colour outline { 0xff3b3e44 };
+inline const juce::Colour accent { 0xffe0322b };   // hardware red print / LEDs / rocker
 inline const juce::Colour accent2 { 0xffffb54a };  // amber
-inline const juce::Colour text { 0xfff1ede3 };     // cream
+inline const juce::Colour text { 0xfff3efe6 };     // crisp cream silkscreen
 inline const juce::Colour dim { 0xff9b9a96 };
-inline const juce::Colour silver { 0xffc9cacb };   // faceplate
-inline const juce::Colour silverDark { 0xffa9abae };
-inline const juce::Colour ink { 0xff1b1b1d };      // print on the faceplate
+inline const juce::Colour silver { 0xffb8bcc2 };   // brushed metal faceplate
+inline const juce::Colour silverDark { 0xff8c9199 };
+inline const juce::Colour ink { 0xff1b1b1d };      // dark print on the metal faceplate
 inline const juce::Colour screen { 0xff0b0f10 };   // the dark edge of the TV screen (menus, DECK)
 inline const juce::Colour screenLight { 0xff141b1e }; // the same glass a little further in
 inline const juce::Colour padCream { 0xffe6e2d6 }; // rubber pads
 inline const juce::Colour ledRed { 0xffff2d2d };
-inline const juce::Colour buttonFace { 0xffcfcfcb }; // grey rubber buttons
+inline const juce::Colour buttonFace { 0xff2d3035 }; // dark gunmetal rocker fallback
 } // namespace rz::colours
 
 namespace rz
 {
+namespace uiAssets
+{
+inline const juce::Image& rockerRedOff()
+{
+    static const auto img = juce::ImageCache::getFromMemory (BinaryData::rocker_red_off_png, BinaryData::rocker_red_off_pngSize);
+    return img;
+}
+inline const juce::Image& rockerRedOn()
+{
+    static const auto img = juce::ImageCache::getFromMemory (BinaryData::rocker_red_on_png, BinaryData::rocker_red_on_pngSize);
+    return img;
+}
+inline const juce::Image& rockerDarkOff()
+{
+    static const auto img = juce::ImageCache::getFromMemory (BinaryData::rocker_dark_off_png, BinaryData::rocker_dark_off_pngSize);
+    return img;
+}
+inline const juce::Image& rockerDarkOn()
+{
+    static const auto img = juce::ImageCache::getFromMemory (BinaryData::rocker_dark_on_png, BinaryData::rocker_dark_on_pngSize);
+    return img;
+}
+inline const juce::Image& knobMetal()
+{
+    static const auto img = juce::ImageCache::getFromMemory (BinaryData::knob_metal_png, BinaryData::knob_metal_pngSize);
+    return img;
+}
+inline const juce::Image& chassisScrew()
+{
+    static const auto img = juce::ImageCache::getFromMemory (BinaryData::chassis_screw_png, BinaryData::chassis_screw_pngSize);
+    return img;
+}
+inline const juce::Image& metalPlate()
+{
+    static const auto img = juce::ImageCache::getFromMemory (BinaryData::metal_plate_png, BinaryData::metal_plate_pngSize);
+    return img;
+}
+} // namespace uiAssets
+
 class RezalicaLookAndFeel : public juce::LookAndFeel_V4
 {
 public:
@@ -35,13 +75,13 @@ public:
         setColour (juce::DocumentWindow::backgroundColourId, background);
         setColour (juce::TextButton::buttonColourId, buttonFace);
         setColour (juce::TextButton::buttonOnColourId, accent);
-        setColour (juce::TextButton::textColourOffId, ink);
-        setColour (juce::TextButton::textColourOnId, ink);
+        setColour (juce::TextButton::textColourOffId, text);
+        setColour (juce::TextButton::textColourOnId, juce::Colours::white);
         setColour (juce::ComboBox::backgroundColourId, screen);
         setColour (juce::ComboBox::outlineColourId, outline);
         setColour (juce::ComboBox::textColourId, text);
         setColour (juce::ComboBox::arrowColourId, accent);
-        // drop-down menus: the colour of the TV screen, the row under the mouse in the red of the knobs
+        // drop-down menus: the colour of the TV screen, the row under the mouse in the red of the rockers
         setColour (juce::PopupMenu::backgroundColourId, screen);
         setColour (juce::PopupMenu::textColourId, text);
         setColour (juce::PopupMenu::headerTextColourId, accent2);
@@ -65,60 +105,98 @@ public:
         setColour (juce::ScrollBar::thumbColourId, dim);
     }
 
-    // ---- grey rubber buttons with an LED that lights when the button is on ----
-    void drawButtonBackground (juce::Graphics& g, juce::Button& b, const juce::Colour& backgroundColour,
+    // ---- 3D hardware rocker switches rendered in Blender (matte black bezel + concave red / dark actuator) ----
+    void drawButtonBackground (juce::Graphics& g, juce::Button& b, const juce::Colour&,
                                bool highlighted, bool down) override
     {
         using namespace colours;
-        auto r = b.getLocalBounds().toFloat().reduced (1.0f, 1.0f);
+        auto r = b.getLocalBounds().toFloat().reduced (0.5f, 0.5f);
         const bool on = b.getToggleState();
-        const bool custom = b.isColourSpecified (juce::TextButton::buttonColourId); // e.g. a red REC button
-        juce::Colour face = custom ? backgroundColour : buttonFace;
-        if (! b.isEnabled()) face = face.withMultipliedSaturation (0.3f).darker (0.25f);
-        if (down) face = face.darker (0.18f);
-        else if (highlighted) face = face.brighter (0.06f);
+        const bool redStyle = (bool) b.getProperties().getWithDefault ("rockerRed", false);
+        const bool customBg = b.isColourSpecified (juce::TextButton::buttonColourId);
+        const bool useRed = redStyle || on || (customBg && b.findColour (juce::TextButton::buttonColourId).getRed() > 140
+                                               && b.findColour (juce::TextButton::buttonColourId).getGreen() < 90);
+        const bool pressedVisual = on || down;
 
-        // raised moulded rubber key: shadow under it, bright top, dark bottom, highlight on the top edge
-        const float lift = down ? 0.5f : 3.0f;
-        g.setColour (juce::Colours::black.withAlpha (0.75f));
-        g.fillRoundedRectangle (r.translated (0.0f, lift), 4.0f);
-        if (down) r = r.translated (0.0f, 1.0f);
-        g.setGradientFill (juce::ColourGradient (face.brighter (down ? 0.05f : 0.25f), r.getX(), r.getY(),
-                                                 face.darker (down ? 0.05f : 0.25f), r.getX(), r.getBottom(), false));
-        g.fillRoundedRectangle (r, 4.0f);
-        g.setColour (juce::Colours::white.withAlpha (down ? 0.15f : 0.55f));
-        g.drawHorizontalLine ((int) r.getY() + 1, r.getX() + 4.0f, r.getRight() - 4.0f);
-        g.setColour (juce::Colours::black.withAlpha (0.25f));
-        g.drawHorizontalLine ((int) r.getBottom() - 2, r.getX() + 4.0f, r.getRight() - 4.0f);
-        g.setColour (juce::Colours::black.withAlpha (0.45f));
-        g.drawRoundedRectangle (r.reduced (0.5f), 4.0f, 1.0f);
+        // soft chassis contact shadow beneath the switch bezel (light from upper left)
+        g.setColour (juce::Colours::black.withAlpha (down ? 0.45f : 0.65f));
+        g.fillRoundedRectangle (r.translated (0.8f, down ? 1.0f : 2.2f).reduced (0.5f), 3.0f);
 
-        if (on && b.getClickingTogglesState())
+        const auto& sprite = useRed
+            ? (pressedVisual ? uiAssets::rockerRedOn() : uiAssets::rockerRedOff())
+            : (pressedVisual ? uiAssets::rockerDarkOn() : uiAssets::rockerDarkOff());
+
+        if (sprite.isValid())
         {
-            // LED strip on the left: the button's own "on" colour
-            const auto led = b.findColour (juce::TextButton::buttonOnColourId);
-            auto lr = juce::Rectangle<float> (r.getX() + 5.0f, r.getCentreY() - 3.0f, 6.0f, 6.0f);
-            g.setColour (led.withAlpha (0.35f));
-            g.fillEllipse (lr.expanded (3.0f));
-            g.setColour (led.brighter (0.3f));
-            g.fillEllipse (lr);
-            g.setColour (led.withAlpha (0.12f));
-            g.fillRoundedRectangle (r, 4.0f);
+            g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+            const float alpha = b.isEnabled() ? 1.0f : 0.52f;
+            g.setOpacity (alpha);
+            g.drawImage (sprite, r, juce::RectanglePlacement::stretchToFit);
+
+            if (highlighted && b.isEnabled())
+            {
+                g.setColour (juce::Colours::white.withAlpha (down ? 0.04f : 0.09f));
+                g.fillRoundedRectangle (r.reduced (2.5f, 2.0f), 2.5f);
+            }
+            if (down)
+            {
+                g.setColour (juce::Colours::black.withAlpha (0.14f));
+                g.fillRoundedRectangle (r.reduced (2.0f, 1.5f), 2.5f);
+            }
+            // tint the molded I-slit on the left edge when a toggle button specifies a non-red LED colour (amber, green, blue)
+            if (on && b.getClickingTogglesState() && b.isColourSpecified (juce::TextButton::buttonOnColourId))
+            {
+                const auto led = b.findColour (juce::TextButton::buttonOnColourId);
+                const bool isRedLed = led.getRed() > 180 && led.getGreen() < 90 && led.getBlue() < 90;
+                if (! isRedLed)
+                {
+                    const float lx = r.getX() + r.getWidth() * 0.165f;
+                    auto slit = juce::Rectangle<float> (lx - 1.5f, r.getCentreY() - r.getHeight() * 0.14f, 3.0f, r.getHeight() * 0.28f);
+                    g.setColour (led.withAlpha (0.50f));
+                    g.fillRoundedRectangle (slit.expanded (3.0f, 2.5f), 2.0f);
+                    g.setColour (led.brighter (0.45f));
+                    g.fillRoundedRectangle (slit, 1.0f);
+                }
+            }
+        }
+        else
+        {
+            // fallback if image data unavailable
+            g.setColour (useRed ? accent : buttonFace);
+            g.fillRoundedRectangle (r, 3.5f);
+            g.setColour (juce::Colours::black.withAlpha (0.6f));
+            g.drawRoundedRectangle (r, 3.5f, 1.2f);
         }
     }
 
-    void drawButtonText (juce::Graphics& g, juce::TextButton& b, bool, bool) override
+    void drawButtonText (juce::Graphics& g, juce::TextButton& b, bool, bool down) override
     {
         using namespace colours;
-        const bool custom = b.isColourSpecified (juce::TextButton::buttonColourId);
-        auto face = custom ? b.findColour (juce::TextButton::buttonColourId) : buttonFace;
-        auto txt = face.getPerceivedBrightness() > 0.55f ? ink : text;
-        if (! b.isEnabled()) txt = txt.withAlpha (0.4f);
-        g.setColour (txt);
+        const bool on = b.getToggleState();
+        const bool redStyle = (bool) b.getProperties().getWithDefault ("rockerRed", false);
+        const bool customBg = b.isColourSpecified (juce::TextButton::buttonColourId);
+        const bool useRed = redStyle || on || (customBg && b.findColour (juce::TextButton::buttonColourId).getRed() > 140
+                                               && b.findColour (juce::TextButton::buttonColourId).getGreen() < 90);
+        const bool pressedVisual = on || down;
+
+        auto txt = juce::Colour (0xfff6f2e8); // crisp white-cream silkscreen print on both red and gunmetal rockers
+        if (! b.isEnabled()) txt = txt.withAlpha (0.45f);
         g.setFont (getTextButtonFont (b, b.getHeight()));
-        auto r = b.getLocalBounds().reduced (4, 2);
-        if (b.getToggleState() && b.getClickingTogglesState())
-            r.removeFromLeft (8); // room for the LED
+
+        auto r = b.getLocalBounds().reduced (5, 2);
+        // keep text clear of the molded O / I mark sitting at ~16% from each edge of the red rocker
+        if (useRed && b.getWidth() >= 40)
+        {
+            const int pad = juce::jlimit (9, 18, juce::roundToInt ((float) b.getWidth() * 0.16f));
+            if (pressedVisual) r.removeFromLeft (pad);
+            else               r.removeFromRight (pad);
+        }
+        if (pressedVisual) r = r.translated (0, 1);
+
+        // subtle dark molded shadow under silkscreen lettering
+        g.setColour (juce::Colours::black.withAlpha (b.isEnabled() ? 0.65f : 0.25f));
+        g.drawFittedText (b.getButtonText(), r.translated (0, 1), juce::Justification::centred, 2);
+        g.setColour (txt);
         g.drawFittedText (b.getButtonText(), r, juce::Justification::centred, 2);
     }
 
@@ -126,12 +204,17 @@ public:
     {
         using namespace colours;
         auto r = juce::Rectangle<float> (0.0f, 0.0f, (float) w, (float) h).reduced (0.5f);
+        // recessed metal bezel around the dark LCD combo slot
+        g.setColour (juce::Colours::black.withAlpha (0.75f));
+        g.fillRoundedRectangle (r.translated (0.0f, 1.0f), 3.0f);
         g.setColour (box.findColour (juce::ComboBox::backgroundColourId));
         g.fillRoundedRectangle (r, 3.0f);
         g.setColour (juce::Colours::black);
-        g.drawRoundedRectangle (r, 3.0f, 1.0f);
-        g.setColour (juce::Colours::white.withAlpha (0.08f));
+        g.drawRoundedRectangle (r, 3.0f, 1.1f);
+        g.setColour (juce::Colours::white.withAlpha (0.14f));
         g.drawHorizontalLine (1, 3.0f, (float) w - 3.0f);
+        g.setColour (juce::Colours::white.withAlpha (0.20f));
+        g.drawHorizontalLine (h - 1, 3.0f, (float) w - 3.0f);
         juce::Path arrow;
         const float ax = (float) w - 14.0f, ay = (float) h * 0.5f;
         arrow.addTriangle (ax - 4.0f, ay - 2.0f, ax + 4.0f, ay - 2.0f, ax, ay + 3.0f);
@@ -143,79 +226,87 @@ public:
                            float startAngle, float endAngle, juce::Slider& slider) override
     {
         using namespace colours;
-        auto bounds = juce::Rectangle<int> (x, y, w, h).toFloat().reduced (3.0f);
+        auto bounds = juce::Rectangle<int> (x, y, w, h).toFloat().reduced (2.0f);
         const float radius = juce::jmin (bounds.getWidth(), bounds.getHeight()) * 0.5f;
         const auto c = bounds.getCentre();
         const float angle = startAngle + pos * (endAngle - startAngle);
         const float arcR = radius - 2.0f;
 
-        // the knob casts a soft shadow down and to the right (light from the upper left)
+        // soft room shadow cast down-right (light from upper left)
         {
-            const float kr = radius * 0.66f;
-            for (int i = 7; i >= 0; --i)
+            const float kr = radius * 0.72f;
+            for (int i = 6; i >= 0; --i)
             {
-                const float spread = (float) i * 1.5f;
-                g.setColour (juce::Colours::black.withAlpha (i == 0 ? 0.6f : 0.13f));
-                g.fillEllipse (c.x - kr - spread + 3.0f + (float) i * 0.9f, c.y - kr - spread + 5.0f + (float) i * 1.3f,
+                const float spread = (float) i * 1.4f;
+                g.setColour (juce::Colours::black.withAlpha (i == 0 ? 0.65f : 0.12f));
+                g.fillEllipse (c.x - kr - spread + 2.5f + (float) i * 0.85f,
+                               c.y - kr - spread + 4.0f + (float) i * 1.15f,
                                (kr + spread) * 2.0f, (kr + spread) * 2.0f);
             }
         }
 
+        // recessed metallic scale track
         juce::Path track;
         track.addCentredArc (c.x, c.y, arcR, arcR, 0.0f, startAngle, endAngle, true);
-        g.setColour (juce::Colours::black.withAlpha (0.5f));
-        g.strokePath (track, juce::PathStrokeType (2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        g.setColour (juce::Colours::black.withAlpha (0.65f));
+        g.strokePath (track, juce::PathStrokeType (2.4f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
-        // every knob starts at the left (minimum); only pan / pitch, whose zero is the centre, draw from the middle
+        // active value arc (pan/pitch from center, others from left)
         const bool bipolar = (bool) slider.getProperties().getWithDefault ("bipolar", false);
         const float from = bipolar ? (startAngle + endAngle) * 0.5f : startAngle;
         juce::Path value;
         value.addCentredArc (c.x, c.y, arcR, arcR, 0.0f, from, angle, true);
         g.setColour (slider.isEnabled() ? accent : dim);
-        g.strokePath (value, juce::PathStrokeType (2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        g.strokePath (value, juce::PathStrokeType (2.2f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
-        // black knob with a cream pointer line, red dot scale around it
-        const float knobR = radius * 0.66f;
+        // machined tick dots around the dial
         for (int i = 0; i <= 10; ++i)
         {
             const float a = startAngle + (endAngle - startAngle) * (float) i / 10.0f;
-            const float dr = radius - 1.5f;
-            const auto p = c.getPointOnCircumference (dr, a);
-            g.setColour (accent.withAlpha (slider.isEnabled() ? 0.9f : 0.35f));
-            g.fillEllipse (p.x - 1.4f, p.y - 1.4f, 2.8f, 2.8f);
+            const auto p = c.getPointOnCircumference (radius - 1.5f, a);
+            const bool lit = (bipolar ? (a >= juce::jmin (from, angle) - 0.02f && a <= juce::jmax (from, angle) + 0.02f)
+                                      : (a <= angle + 0.02f));
+            g.setColour ((lit ? accent.brighter (0.15f) : juce::Colour (0xff6c7078)).withAlpha (slider.isEnabled() ? 0.92f : 0.35f));
+            g.fillEllipse (p.x - 1.25f, p.y - 1.25f, 2.5f, 2.5f);
         }
-        g.setColour (juce::Colours::black.withAlpha (0.7f));
-        g.fillEllipse (c.x - knobR + 0.5f, c.y - knobR + 2.5f, knobR * 2.0f, knobR * 2.0f);
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff3a3a3d), c.x - knobR * 0.4f, c.y - knobR,
-                                                 juce::Colour (0xff0b0b0c), c.x + knobR * 0.3f, c.y + knobR, false));
-        g.fillEllipse (c.x - knobR, c.y - knobR, knobR * 2.0f, knobR * 2.0f);
-        // knurled skirt
-        g.setColour (juce::Colours::white.withAlpha (0.06f));
-        for (int i = 0; i < 24; ++i)
-        {
-            const float a = juce::MathConstants<float>::twoPi * (float) i / 24.0f;
-            g.drawLine (juce::Line<float> (c.getPointOnCircumference (knobR * 0.82f, a), c.getPointOnCircumference (knobR * 0.98f, a)), 1.0f);
-        }
-        g.setColour (juce::Colours::black);
-        g.drawEllipse (c.x - knobR, c.y - knobR, knobR * 2.0f, knobR * 2.0f, 1.0f);
-        // the light catches the upper-left edge of the cap, so the knob stands out from the dark panel
-        {
-            juce::Path rim;
-            rim.addCentredArc (c.x, c.y, knobR - 0.8f, knobR - 0.8f, 0.0f,
-                               -juce::MathConstants<float>::pi * 0.85f, juce::MathConstants<float>::pi * 0.15f, true);
-            g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.38f), c.x - knobR * 0.7f, c.y - knobR * 0.7f,
-                                                     juce::Colours::white.withAlpha (0.0f), c.x + knobR * 0.4f, c.y + knobR * 0.4f, false));
-            g.strokePath (rim, juce::PathStrokeType (1.4f));
-        }
-        // light from the top left on the knob cap
-        g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.22f), c.x - knobR * 0.5f, c.y - knobR * 0.7f,
-                                                 juce::Colours::transparentWhite, c.x, c.y, true));
-        g.fillEllipse (c.x - knobR * 0.8f, c.y - knobR * 0.85f, knobR * 1.2f, knobR * 1.0f);
 
-        juce::Path pointer;
-        pointer.addRoundedRectangle (-2.0f, -knobR + 2.0f, 4.0f, knobR * 0.7f, 2.0f);
-        g.setColour (juce::Colour (0xfff2ead2));
-        g.fillPath (pointer, juce::AffineTransform::rotation (angle).translated (c.x, c.y));
+        // Blender Cycles 3D machined brushed metal knob body (static studio lighting from upper left)
+        const float knobR = radius * 0.72f;
+        const auto& metal = uiAssets::knobMetal();
+        if (metal.isValid())
+        {
+            // knob mesh radius 1.075 inside ortho_scale 2.45 -> sprite diameter * 0.878 fills knobR * 2
+            const float imgSize = knobR * 2.26f;
+            g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+            g.setOpacity (slider.isEnabled() ? 1.0f : 0.55f);
+            g.drawImage (metal, juce::Rectangle<float> (imgSize, imgSize).withCentre (c),
+                         juce::RectanglePlacement::centred | juce::RectanglePlacement::onlyReduceInSize
+                             | juce::RectanglePlacement::stretchToFit);
+        }
+        else
+        {
+            g.setGradientFill (juce::ColourGradient (juce::Colour (0xff8a8f96), c.x - knobR * 0.4f, c.y - knobR,
+                                                     juce::Colour (0xff2b2e33), c.x + knobR * 0.4f, c.y + knobR, false));
+            g.fillEllipse (c.x - knobR, c.y - knobR, knobR * 2.0f, knobR * 2.0f);
+        }
+
+        // dynamic rotating machined indicator groove (dark recess + vivid red/cream inlay line)
+        const auto xf = juce::AffineTransform::rotation (angle).translated (c.x, c.y);
+        juce::Path groove;
+        groove.addRoundedRectangle (-1.8f, -knobR * 0.76f, 3.6f, knobR * 0.56f, 1.4f);
+        g.setColour (juce::Colours::black.withAlpha (0.78f));
+        g.fillPath (groove, xf);
+
+        juce::Path inlay;
+        inlay.addRoundedRectangle (-1.0f, -knobR * 0.72f, 2.0f, knobR * 0.48f, 0.9f);
+        g.setColour (slider.isEnabled() ? accent.brighter (0.15f) : dim);
+        g.fillPath (inlay, xf);
+
+        // tiny bright dot right at the tip of the pointer for instant visual readability
+        g.setColour (juce::Colours::white.withAlpha (slider.isEnabled() ? 0.92f : 0.35f));
+        juce::Path tip;
+        tip.addEllipse (-1.1f, -knobR * 0.73f, 2.2f, 2.2f);
+        g.fillPath (tip, xf);
     }
 
     juce::Font getTextButtonFont (juce::TextButton&, int buttonHeight) override
@@ -223,7 +314,7 @@ public:
        #if JUCE_ANDROID || JUCE_IOS
         return juce::Font (juce::FontOptions (juce::jmin (19.0f, (float) buttonHeight * 0.42f), juce::Font::bold));   // (touch: bigger keys)
        #else
-        return juce::Font (juce::FontOptions (juce::jmin (14.0f, (float) buttonHeight * 0.55f), juce::Font::bold));
+        return juce::Font (juce::FontOptions (juce::jmin (12.5f, (float) buttonHeight * 0.46f), juce::Font::bold));
        #endif
     }
 

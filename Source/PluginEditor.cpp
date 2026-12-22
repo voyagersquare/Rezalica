@@ -231,6 +231,14 @@ RezalicaEditor::RezalicaEditor (RezalicaProcessor& p)
     fileButton.setTooltip ("New / Open / Save / Save As project, Export Song, Audio Settings");
     sceneButton.setTooltip ("Scenes and song: chain patterns into scenes, scenes into a song");
     styleToggle (sceneButton, juce::Colour (0xffffc94a));
+    sceneButton.getProperties().set ("rockerRed", true);
+    seqButton.getProperties().set ("rockerRed", true);
+    pianoRollButton.getProperties().set ("rockerRed", true);
+    deckButton.getProperties().set ("rockerRed", true);
+    munjaButton.getProperties().set ("rockerRed", true);
+    samplingButton.getProperties().set ("rockerRed", true);
+    lazyButton.getProperties().set ("rockerRed", true);
+    stopButton.getProperties().set ("rockerRed", true);
     styleToggle (playButton, juce::Colour (0xff6fd36f));
     playButton.setTooltip ("Play the selected pattern: step sequencer + piano roll (space bar). Independent of scenes / song");
     stopPlayButton.setTooltip ("Stop (space bar)");
@@ -2102,44 +2110,60 @@ void RezalicaEditor::renderFaceplate()
     juce::Graphics g (faceplate);
     g.addTransform (juce::AffineTransform::scale ((float) faceplate.getWidth() / (float) w, (float) faceplate.getHeight() / (float) h));
     using namespace rz::colours;
-    // brushed aluminium: a soft vertical sheen plus fine horizontal grain
-    g.setGradientFill (juce::ColourGradient (silver.brighter (0.12f), 0.0f, 0.0f, silverDark, 0.0f, (float) h, false));
+
+    // 1) Base brushed anodized metal texture rendered in Blender Cycles
+    const auto& plateImg = rz::uiAssets::metalPlate();
+    g.setGradientFill (juce::ColourGradient (silver.brighter (0.10f), 0.0f, 0.0f, silverDark.darker (0.12f), 0.0f, (float) h, false));
     g.fillAll();
-    g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.18f), (float) w * 0.3f, 0.0f,
-                                             juce::Colours::transparentWhite, (float) w * 0.75f, (float) h, false));
+    if (plateImg.isValid())
+    {
+        g.setTiledImageFill (plateImg, 0, 0, 0.52f);
+        g.fillAll();
+    }
+
+    // 2) Subtle studio sheen + hairline machined brushing overlay
+    g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.20f), (float) w * 0.25f, 0.0f,
+                                             juce::Colours::transparentWhite, (float) w * 0.72f, (float) h * 0.85f, false));
     g.fillAll();
-    // fine grain: one hairline per physical pixel row
     juce::Random rnd (303);
     const int rows = faceplate.getHeight();
     const float rowH = (float) h / (float) rows;
     for (int y = 0; y < rows; ++y)
     {
-        const float a = rnd.nextFloat() * 0.06f;
+        const float a = rnd.nextFloat() * 0.045f;
         g.setColour ((rnd.nextBool() ? juce::Colours::white : juce::Colours::black).withAlpha (a));
         const int x0 = rnd.nextInt (juce::jmax (1, w / 3));
         g.fillRect (juce::Rectangle<float> ((float) x0, (float) y * rowH, (float) (w / 2 + rnd.nextInt (juce::jmax (1, w / 2))), rowH));
     }
 
-    // the room light comes from the upper left: the far (lower right) side of the unit is a bit darker,
-    // and the edges fall off like a real object under a lamp
-    g.setGradientFill (juce::ColourGradient (juce::Colours::transparentBlack, (float) w * 0.15f, 0.0f,
-                                             juce::Colours::black.withAlpha (0.20f), (float) w, (float) h, false));
+    // 3) Room light from upper left: deeper metallic falloff & hardware box vignette
+    g.setGradientFill (juce::ColourGradient (juce::Colours::transparentBlack, (float) w * 0.12f, 0.0f,
+                                             juce::Colours::black.withAlpha (0.28f), (float) w, (float) h, false));
     g.fillAll();
     {
-        juce::ColourGradient vignette (juce::Colours::transparentBlack, (float) w * 0.45f, (float) h * 0.4f,
-                                       juce::Colours::black.withAlpha (0.22f), 0.0f, 0.0f, true);
-        vignette.addColour (0.7, juce::Colours::transparentBlack);
+        juce::ColourGradient vignette (juce::Colours::transparentBlack, (float) w * 0.44f, (float) h * 0.38f,
+                                       juce::Colours::black.withAlpha (0.30f), 0.0f, 0.0f, true);
+        vignette.addColour (0.64, juce::Colours::transparentBlack);
         g.setGradientFill (vignette);
         g.fillAll();
     }
 
-    // everything that stands on the faceplate casts a soft shadow away from the light
+    // 4) Recessed machined horizontal seam separating the top control bar from the main deck
+    if (! headerArea.isEmpty())
+    {
+        const float seamY = (float) headerArea.getBottom() + 4.0f;
+        g.setColour (juce::Colours::black.withAlpha (0.42f));
+        g.fillRect (0.0f, seamY, (float) w, 1.5f);
+        g.setColour (juce::Colours::white.withAlpha (0.35f));
+        g.fillRect (0.0f, seamY + 1.5f, (float) w, 1.0f);
+    }
+
+    // 5) Everything that stands on the metal faceplate casts a rich room + contact shadow
     juce::Image shapes (juce::Image::ARGB, w, h, true), headerShapes (juce::Image::ARGB, w, h, true);
     {
         juce::Graphics sg (shapes), hg (headerShapes);
         sg.setColour (juce::Colours::black);
         hg.setColour (juce::Colours::black);
-        // the keys of the header row only get a small shadow right under them
         const int headerBottom = headerArea.getBottom() + 2;
         auto cast = [&sg, &hg, headerBottom] (juce::Rectangle<int> r, float radius)
         {
@@ -2153,7 +2177,6 @@ void RezalicaEditor::renderFaceplate()
         {
             for (auto* c : parent.getChildren())
             {
-                // (no shadow from the LED tempo display: it darkened the BPM print above it)
                 if (! c->isVisible() || c == &waveform || dynamic_cast<juce::Label*> (c) != nullptr
                     || dynamic_cast<rz::LedBpmDisplay*> (c) != nullptr)
                     continue;
@@ -2161,32 +2184,45 @@ void RezalicaEditor::renderFaceplate()
                 if (dynamic_cast<rz::PadButton*> (c) != nullptr)
                     cast (r.reduced (3), 7.0f);
                 else if (dynamic_cast<juce::Button*> (c) != nullptr || dynamic_cast<juce::ComboBox*> (c) != nullptr)
-                    cast (r.reduced (1), 5.0f);
+                    cast (r.reduced (1), 4.0f);
                 else if (c == browserPanel.get() || c == dockedPanel() || c == mixer.get())
                     cast (r, 8.0f);
                 else if (depth == 0 && c->getNumChildComponents() > 0)
-                    addChildren (*c, r.getPosition(), depth + 1); // e.g. the count-in menu
+                    addChildren (*c, r.getPosition(), depth + 1);
             }
         };
         addChildren (*this, {}, 0);
     }
-    juce::DropShadow (juce::Colours::black.withAlpha (0.82f), 22, { 7, 14 }).drawForImage (g, shapes);
-    juce::DropShadow (juce::Colours::black.withAlpha (0.38f), 5, { 1, 3 }).drawForImage (g, headerShapes); // the header: a small one  // the soft room shadow
-    juce::DropShadow (juce::Colours::black.withAlpha (0.7f), 5, { 2, 3 }).drawForImage (g, shapes);   // contact shadow right under it
+    juce::DropShadow (juce::Colours::black.withAlpha (0.85f), 24, { 7, 15 }).drawForImage (g, shapes);
+    juce::DropShadow (juce::Colours::black.withAlpha (0.50f), 7, { 1, 4 }).drawForImage (g, headerShapes);
+    juce::DropShadow (juce::Colours::black.withAlpha (0.72f), 6, { 2, 3 }).drawForImage (g, shapes);
 }
 
 void RezalicaEditor::paint (juce::Graphics& g)
 {
     if (! paintedOnce) { paintedOnce = true; rz::mobileLog ("first paint " + getBounds().toString()); }
     using namespace rz::colours;
-    // dark bezel around a silver faceplate
-    g.fillAll (juce::Colour (0xff0d0d0e));
+
+    // ---- 3D hardware box ("kutija"): thick dark anodized outer housing with chamfered edges ----
+    const auto full = getLocalBounds().toFloat();
+    g.fillAll (juce::Colour (0xff070809));
+    // outer machined side wall bevel
+    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff2c2f36), full.getX(), full.getY(),
+                                             juce::Colour (0xff0c0d0f), full.getRight(), full.getBottom(), false));
+    g.fillRoundedRectangle (full.reduced (0.5f), 11.0f);
+    // crisp top-left chamfer catchlight along the box edge
+    g.setColour (juce::Colours::white.withAlpha (0.22f));
+    g.drawRoundedRectangle (full.reduced (1.5f), 10.5f, 1.0f);
+
+    const auto plateBounds = full.reduced (6.0f);
+    // deep recessed shadow lip around the brushed metal faceplate inside the box
+    g.setColour (juce::Colours::black.withAlpha (0.85f));
+    g.fillRoundedRectangle (plateBounds.expanded (1.5f), 10.5f);
     {
         juce::Graphics::ScopedSaveState ss (g);
         juce::Path face;
-        face.addRoundedRectangle (getLocalBounds().toFloat().reduced (5.0f), 12.0f);
+        face.addRoundedRectangle (plateBounds, 9.0f);
         g.reduceClipRegion (face);
-        // a different screen density (another monitor, scaling changed): render the texture again
         const float physical = g.getInternalContext().getPhysicalPixelScaleFactor();
         if (std::abs (physical - faceplateScale) > 0.01f)
         {
@@ -2194,47 +2230,77 @@ void RezalicaEditor::paint (juce::Graphics& g)
             renderFaceplate();
         }
         if (faceplate.isValid())
-            g.drawImage (faceplate, getLocalBounds().toFloat());
+            g.drawImage (faceplate, full);
         else
             g.fillAll (silver);
-    }
-    g.setColour (juce::Colours::black.withAlpha (0.5f));
-    g.drawRoundedRectangle (getLocalBounds().toFloat().reduced (5.0f), 12.0f, 1.5f);
 
-    // black display panels with red print (like the top section of a hardware sampler)
+        // inner beveled edge around the faceplate (bright upper-left, dark lower-right)
+        g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.48f), plateBounds.getX(), plateBounds.getY(),
+                                                 juce::Colours::black.withAlpha (0.55f), plateBounds.getRight(), plateBounds.getBottom(), false));
+        g.drawRoundedRectangle (plateBounds.reduced (0.75f), 8.5f, 1.5f);
+    }
+    g.setColour (juce::Colours::black.withAlpha (0.72f));
+    g.drawRoundedRectangle (plateBounds, 9.0f, 1.2f);
+
+    // Blender-rendered stainless steel Phillips screws in the four corners of the hardware box
+    const auto& screwImg = rz::uiAssets::chassisScrew();
+    auto drawScrew = [&] (float cx, float cy, float sz)
+    {
+        if (! screwImg.isValid()) return;
+        g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+        g.setOpacity (0.95f);
+        g.drawImage (screwImg, juce::Rectangle<float> (sz, sz).withCentre ({ cx, cy }), juce::RectanglePlacement::stretchToFit);
+    };
+    drawScrew (11.5f, 11.5f, 11.5f);
+    drawScrew (full.getRight() - 11.5f, 11.5f, 11.5f);
+    drawScrew (11.5f, full.getBottom() - 11.5f, 11.5f);
+    drawScrew (full.getRight() - 11.5f, full.getBottom() - 11.5f, 11.5f);
+
+    // black display panels with metallic bevel and red print (like modules mounted in a hardware box)
     auto drawPanel = [&] (juce::Rectangle<int> r, const juce::String& title)
     {
         if (r.isEmpty()) return;
         auto f = r.toFloat();
-        // raised black panel: soft drop shadow, light top edge, dark bottom edge
         for (int i = 4; i > 0; --i)
         {
-            g.setColour (juce::Colours::black.withAlpha (0.09f * (float) i));
-            g.fillRoundedRectangle (f.translated (0.0f, (float) (5 - i)).expanded ((float) (5 - i) * 0.6f), 8.0f);
+            g.setColour (juce::Colours::black.withAlpha (0.11f * (float) i));
+            g.fillRoundedRectangle (f.translated (0.5f, (float) (5 - i)).expanded ((float) (5 - i) * 0.65f), 8.0f);
         }
-        g.setGradientFill (juce::ColourGradient (panel.brighter (0.18f), f.getX(), f.getY(), panel.darker (0.35f), f.getX(), f.getBottom(), false));
+        g.setGradientFill (juce::ColourGradient (panel.brighter (0.18f), f.getX(), f.getY(), panel.darker (0.42f), f.getX(), f.getBottom(), false));
         g.fillRoundedRectangle (f, 6.0f);
-        g.setColour (juce::Colours::white.withAlpha (0.16f));
+        // subtle metallic sheen across top of dark panel
+        g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.06f), f.getX(), f.getY(),
+                                                 juce::Colours::transparentWhite, f.getX(), f.getY() + 36.0f, false));
+        g.fillRoundedRectangle (f, 6.0f);
+        g.setColour (juce::Colours::white.withAlpha (0.20f));
         g.drawHorizontalLine ((int) f.getY() + 1, f.getX() + 6.0f, f.getRight() - 6.0f);
-        g.setColour (juce::Colours::black.withAlpha (0.6f));
-        g.drawRoundedRectangle (f.reduced (0.5f), 6.0f, 1.0f);
-        g.setColour (accent.withAlpha (0.55f));
+        g.setColour (juce::Colours::black.withAlpha (0.72f));
+        g.drawRoundedRectangle (f.reduced (0.5f), 6.0f, 1.2f);
+        g.setColour (accent.withAlpha (0.52f));
         g.drawRoundedRectangle (f.reduced (3.5f), 4.0f, 1.0f);
+        if (f.getWidth() > 140.0f && f.getHeight() > 80.0f)
+        {
+            // subtle corner mounting screws on each module panel
+            drawScrew (f.getX() + 7.5f, f.getY() + 7.5f, 7.5f);
+            drawScrew (f.getRight() - 7.5f, f.getY() + 7.5f, 7.5f);
+            drawScrew (f.getX() + 7.5f, f.getBottom() - 7.5f, 7.5f);
+            drawScrew (f.getRight() - 7.5f, f.getBottom() - 7.5f, 7.5f);
+        }
         if (title.isNotEmpty())
         {
             g.setColour (accent);
             g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
-            g.drawText (title, r.reduced (10, 6).removeFromTop (14), juce::Justification::topLeft);
+            g.drawText (title, r.reduced (14, 6).removeFromTop (14), juce::Justification::topLeft);
         }
     };
 
     // logo: the saw-and-waveform icon on the far left, then the name in the pixel font,
-    // pressed into the faceplate (a light edge under the dark letters)
+    // pressed into the metal faceplate (a light edge under the dark letters)
     {
         static const juce::Image icon = juce::ImageCache::getFromMemory (BinaryData::RezalicaIcon_png, BinaryData::RezalicaIcon_pngSize);
         auto iconBox = logoArea.withWidth (logoIconSize).withSizeKeepingCentre (logoIconSize, logoIconSize).toFloat();
-        g.setColour (juce::Colours::black.withAlpha (0.25f));
-        g.fillRoundedRectangle (iconBox.translated (0.0f, 2.0f), logoIconSize * 0.23f);
+        g.setColour (juce::Colours::black.withAlpha (0.35f));
+        g.fillRoundedRectangle (iconBox.translated (0.5f, 2.5f), logoIconSize * 0.23f);
         g.setOpacity (1.0f); // drawImage uses the current colour's alpha
         g.drawImage (icon, iconBox, juce::RectanglePlacement::stretchToFit);
 
@@ -2245,7 +2311,7 @@ void RezalicaEditor::paint (juce::Graphics& g)
         while (f.getHeight() > 10.0f && juce::GlyphArrangement::getStringWidth (f, "REZALICA") > area.getWidth() - 2.0f)
             f = f.withHeight (f.getHeight() - 1.0f);
         g.setFont (f);
-        g.setColour (juce::Colours::white.withAlpha (0.8f));
+        g.setColour (juce::Colours::white.withAlpha (0.72f));
         g.drawText ("REZALICA", area.translated (0.0f, 1.5f), juce::Justification::centredLeft);
         g.setColour (ink);
         g.drawText ("REZALICA", area, juce::Justification::centredLeft);
@@ -2256,6 +2322,8 @@ void RezalicaEditor::paint (juce::Graphics& g)
     {
         auto t = fxTitle.getBounds().toFloat();
         const float tw = juce::GlyphArrangement::getStringWidth (fxTitle.getFont(), fxTitle.getText()) + 24.0f;
+        g.setColour (juce::Colours::black.withAlpha (0.45f));
+        g.fillRoundedRectangle (t.withWidth (juce::jmin (t.getWidth(), tw)).withX (t.getX() - 4.0f).translated (0.0f, 2.0f), 4.0f);
         g.setColour (accent);
         g.fillRoundedRectangle (t.withWidth (juce::jmin (t.getWidth(), tw)).withX (t.getX() - 4.0f), 4.0f);
     }
@@ -2270,15 +2338,15 @@ void RezalicaEditor::paint (juce::Graphics& g)
         const float rFrame = rScreen + (float) tvBezel * 0.8f;
         for (int i = 5; i > 0; --i)
         {
-            g.setColour (juce::Colours::black.withAlpha (0.13f * (float) i));
+            g.setColour (juce::Colours::black.withAlpha (0.14f * (float) i));
             g.fillRoundedRectangle (frame.translated ((float) (6 - i) * 0.5f, (float) (8 - i)).expanded ((float) (5 - i) * 0.9f), rFrame);
         }
         g.setGradientFill (juce::ColourGradient (juce::Colour (0xfff1ecdf), frame.getX(), frame.getY(),
-                                                 juce::Colour (0xffb9b19c), frame.getX(), frame.getBottom(), false));
+                                                 juce::Colour (0xffb2aa96), frame.getX(), frame.getBottom(), false));
         g.fillRoundedRectangle (frame, rFrame);
-        g.setColour (juce::Colours::white.withAlpha (0.7f));
+        g.setColour (juce::Colours::white.withAlpha (0.72f));
         g.drawRoundedRectangle (frame.reduced (1.5f), rFrame - 1.0f, 1.2f);
-        g.setColour (juce::Colours::black.withAlpha (0.35f));
+        g.setColour (juce::Colours::black.withAlpha (0.40f));
         g.drawRoundedRectangle (frame.reduced (0.5f), rFrame, 1.0f);
         // the dark lip where the glass sits in the frame
         auto lip = screen.expanded (4.0f);
@@ -2288,19 +2356,17 @@ void RezalicaEditor::paint (juce::Graphics& g)
     }
     if (! padArea.isEmpty())
     {
-        // pads sit on the faceplate, in a slightly recessed area
+        // pads sit inside a deeply recessed machined well in the metal box
         auto pf = padArea.toFloat();
-        // a recessed well: dark top / left inner shadow, light bottom edge
-        g.setGradientFill (juce::ColourGradient (juce::Colours::black.withAlpha (0.42f), pf.getX(), pf.getY(),
-                                                 juce::Colours::black.withAlpha (0.10f), pf.getX(), pf.getY() + 48.0f, false));
+        g.setGradientFill (juce::ColourGradient (juce::Colours::black.withAlpha (0.52f), pf.getX(), pf.getY(),
+                                                 juce::Colours::black.withAlpha (0.14f), pf.getX(), pf.getY() + 58.0f, false));
         g.fillRoundedRectangle (pf, 8.0f);
-        g.setColour (juce::Colours::black.withAlpha (0.45f));
-        g.drawRoundedRectangle (pf.reduced (0.5f), 8.0f, 1.5f);
-        g.setColour (juce::Colours::white.withAlpha (0.55f));
+        g.setColour (juce::Colours::black.withAlpha (0.58f));
+        g.drawRoundedRectangle (pf.reduced (0.5f), 8.0f, 1.6f);
+        g.setColour (juce::Colours::white.withAlpha (0.50f));
         g.drawHorizontalLine ((int) pf.getBottom(), pf.getX() + 8.0f, pf.getRight() - 8.0f);
         const int bank = processor.currentBank.load();
         const int lo = RezalicaProcessor::midiBaseNote + bank * rz::padsPerBank;
-        // two lines left of the bank keys A-D, so nothing runs under them
         auto info = padArea.reduced (10).removeFromTop (24);
         info.setRight (bankButtons[0].getX() - 6);
         g.setColour (ink);
@@ -2368,7 +2434,7 @@ void RezalicaEditor::layoutComponents()
     headerArea = topBlock;
     {
         auto row = topBlock.withTrimmedLeft (logoArea.getWidth() + 12);
-        row = row.withY ((isStandalone ? transportCentreY : row.getCentreY()) - 12).withHeight (25); // one line with the transport keys
+        row = row.withY ((isStandalone ? transportCentreY : row.getCentreY()) - 14).withHeight (29); // one line with the transport keys
         // the header keys are 3 % bigger than their base size
         auto sz = [] (int w) { return juce::roundToInt ((float) w * 1.03f); };
         auto put = [&row, sz] (juce::Component& c, int w, int gap = 3) { c.setBounds (row.removeFromLeft (sz (w))); row.removeFromLeft (gap); };
@@ -2380,29 +2446,29 @@ void RezalicaEditor::layoutComponents()
             put (browserButton, 64);
             put (midiButton, midiControl != nullptr && midiControl->isLearnMode() ? 86 : 44);
             if (touchKeys != nullptr) put (*touchKeys, 170, 6);
-            putRight (pianoRollButton, 74);
-            putRight (seqButton, 62);
-            putRight (sceneButton, 48);
-            putRight (deckButton, 48);
-            putRight (munjaButton, 64, 12);
+            putRight (pianoRollButton, 80);
+            putRight (seqButton, 68);
+            putRight (sceneButton, 54);
+            putRight (deckButton, 52);
+            putRight (munjaButton, 68, 12);
             putRight (metronome, 92, 12);               // count-in
             putRight (redoButton, 44);
             putRight (undoButton, 44);
-            putRight (lazyButton, 66);
+            putRight (lazyButton, 76);
             putRight (chopModeBox, 92, 12);
             if (masterFxButton.isVisible()) putRight (masterFxButton, 70, 12);
-            putRight (samplingButton, 68);
+            putRight (samplingButton, 76);
         }
         else
         {
             if (loadChopButton.isVisible()) put (loadChopButton, 100, 6);
             put (chopModeBox, 100, 6);
-            put (lazyButton, 80, 8);
+            put (lazyButton, 88, 8);
             put (undoButton, 52);
             put (redoButton, 52, 8);
-            if (stopButton.isVisible()) putRight (stopButton, 78, 6);
-            putRight (pianoRollButton, 90, 6);
-            putRight (seqButton, 82, 6);
+            if (stopButton.isVisible()) putRight (stopButton, 84, 6);
+            putRight (pianoRollButton, 98, 6);
+            putRight (seqButton, 88, 6);
         }
         autosaveLabel.setBounds (logoArea.withTrimmedLeft (logoIconSize + 10).withTrimmedTop (47).withHeight (13).translated (1, 0));
     }

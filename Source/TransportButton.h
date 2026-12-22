@@ -40,7 +40,7 @@ public:
 
         const float s = juce::jmin (r.getWidth(), r.getHeight()) * 0.5f;
         const auto c = r.getCentre().translated (0.0f, down ? 1.0f : 0.0f);
-        const auto symbolOff = ink;
+        const auto symbolOff = colours::text;
 
         switch (kind)
         {
