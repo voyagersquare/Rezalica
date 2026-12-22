@@ -120,6 +120,8 @@ public:
         internalPpq = 0.0;
         lastPpqEnd = -1.0e9;
         numActive = 0;
+        songEnded = false;
+        wasPlayingSong = false;
     }
 
     // ---- step data (any thread) ----
@@ -266,9 +268,12 @@ public:
             justRestarted = internal;
             playStartMs = juce::Time::getMillisecondCounterHiRes();
             // the song starts at its start marker; REC with count-in first plays 1-2 bars of clicks
-            const double startAt = (songMode.load() && songLengthSteps() > 0) ? songStartPpq() : 0.0;
-            const int countBars = (recording.load() || pianoRecording.load()) ? juce::jlimit (0, 4, countInBars.load()) : 0;
-            const bool fromCue = ! (songMode.load() && songLengthSteps() > 0);
+            const bool playSongNow = songMode.load() && songLengthSteps() > 0;
+            wasPlayingSong = playSongNow;
+            songEnded = false;
+            const double startAt = playSongNow ? songStartPpq() : 0.0;
+            const int countBars = (! playSongNow && (recording.load() || pianoRecording.load())) ? juce::jlimit (0, 4, countInBars.load()) : 0;
+            const bool fromCue = ! playSongNow;
             internalPpq = startAt + (fromCue ? cueSteps.load() * stepLengthPpq : 0.0) - countBars * 4.0;
             chasePending = fromCue;
             countInUntil = countBars > 0 ? startAt : -1.0e18;
@@ -282,7 +287,7 @@ public:
 
         // a click in the piano roll ruler while playing: jump there (pattern mode)
         if (const double loc = locateRequest.exchange (-1.0); loc >= 0.0 && internal && ! hostPlaying
-            && ! (songMode.load() && songLengthSteps() > 0))
+            && ! (songMode.load() && (songLengthSteps() > 0 || wasPlayingSong)))
         {
             releaseAllNotes (0, noteOff);
             stopSound = 1;          // what sounded fades out (also one-shot samples)
@@ -308,6 +313,15 @@ public:
             currentStep = -1;
             numClicks = 0;
             countingIn = false;
+            if (! paused.load())
+            {
+                songEnded = false;
+                wasPlayingSong = false;
+                songPosStep = -1;
+                for (auto& sl : songPosSlots) sl = -1;
+                songPosPpq = -1.0f;
+                patternPosSteps = -1.0f;
+            }
             return;
         }
 
@@ -355,7 +369,7 @@ public:
 
         // plays one pattern (steps + piano roll) for the ppq range [a, b); the pattern starts at 'origin'.
         // wrap = loop the pattern forever (pattern mode), otherwise it plays once (song mode)
-        auto renderRange = [&] (int pattern, double origin, bool wrap, double a, double b, int tagOffset)
+        auto renderRange = [&] (int pattern, double origin, bool wrap, double a, double b, int tagOffset, bool updateStep = true)
         {
             a = juce::jmax (a, playFrom);
             if (pattern < 0 || pattern >= numPatterns || b <= a)
@@ -374,7 +388,7 @@ public:
                     continue;
 
                 const int stp = wrap ? (int) (((k % len) + len) % len) : (int) k;
-                if (base >= a && base < b)
+                if (updateStep && base >= a && base < b)
                     currentStep = stp;
 
                 const double onGrid = base + swingOffsetSteps (pattern, k) * stepLengthPpq;
@@ -406,20 +420,22 @@ public:
                         if (t < a || t >= b)
                             continue;
 
-                        const double lenPpq = juce::jmin ((double) n.length, (double) len) * stepLengthPpq;
+                        const double maxLenSteps = wrap ? (double) len : juce::jmax (0.05, (double) len - (double) n.start);
+                        const double lenPpq = juce::jmin ((double) n.length, maxLenSteps) * stepLengthPpq;
+                        const double offPpq = wrap ? (t + lenPpq * 0.995) : juce::jmin (origin + loopPpq, t + lenPpq * 0.995);
                         const int offset = toOffset (t);
                         const int tag = (int) (n.id & 0xffffff) + tagOffset; // tracks playing the same pattern get their own tags
                         noteOn ((int) n.kind, n.row, (float) n.velocity / 127.0f, offset, tag, clip->targetPad, 0.0);
 
                         if (numActive < (int) active.size())
-                            active[(size_t) numActive++] = { (juce::uint32) tag, t + lenPpq * 0.995, (int) n.kind, n.row, clip->targetPad };
+                            active[(size_t) numActive++] = { (juce::uint32) tag, offPpq, (int) n.kind, n.row, clip->targetPad };
                         else
                             noteOff ((int) n.kind, n.row, offset, tag, clip->targetPad);
                     }
             }
         };
 
-        if (songMode.load() && songLengthSteps() > 0)  // an empty song plays the selected pattern
+        if (songMode.load() && (songLengthSteps() > 0 || wasPlayingSong))  // an empty song plays the selected pattern (unless cleared while playing)
         {
             // SONG: the song steps play the scene; every scene track plays its patterns one after another
             const double total = songTotalPpq();
@@ -427,8 +443,21 @@ public:
 
             if (total <= 0.0 || (! loopSong && ppqStart >= total))
             {
-                if (total > 0.0 && ! hostPlaying)
+                if (! songEnded)
+                {
+                    releaseAllNotes (0, noteOff);
+                    if (stopSound.load() != 2)
+                        stopSound = 1; // fade out every sounding pad and stop instruments, just like STOP
+                    songEnded = true;
+                }
+                if (! hostPlaying)
+                {
                     internalPlay = false; // the song is over
+                    wasPlayingSong = false;
+                }
+                running = false;
+                numClicks = 0;
+                countingIn = false;
                 currentStep = -1;
                 songPosStep = -1;
                 for (auto& sl : songPosSlots) sl = -1;
@@ -437,11 +466,14 @@ public:
             }
             else
             {
+                songEnded = false;
+                wasPlayingSong = true;
                 songPosPpq = (float) (loopSong ? std::fmod (juce::jmax (0.0, ppqStart), total) : ppqStart); // for the SCENE timer
                 std::array<int, numTracks> posSlots;
                 posSlots.fill (-1);
                 int posStep = ppqStart < 0.0 ? songStartStep.load() : -1;
                 bool patternSet = false;
+                int stepTrack = -1;
                 const long long c0 = loopSong ? (long long) std::floor (juce::jmax (0.0, ppqStart) / total) : 0;
                 const long long c1 = loopSong ? (long long) std::floor ((ppqEnd - 1.0e-9) / total) : 0;
                 for (long long c = juce::jmax (0LL, c0); c <= c1; ++c)
@@ -460,11 +492,17 @@ public:
                             {
                                 currentPattern = sg.pattern; // the pattern windows follow the song (first track)
                                 patternPosSteps = (float) ((ppqStart - segAbs) / stepLengthPpq);
+                                stepTrack = sg.track;
                                 patternSet = true;
                             }
                         }
                         if (a < b)
-                            renderRange (sg.pattern, segAbs, false, a, b, juce::jmax (0, sg.track) << 24);
+                        {
+                            const bool updateStep = sg.pattern >= 0 && (stepTrack < 0 || sg.track == stepTrack);
+                            if (updateStep && stepTrack < 0)
+                                stepTrack = sg.track;
+                            renderRange (sg.pattern, segAbs, false, a, b, juce::jmax (0, sg.track) << 24, updateStep);
+                        }
                     });
                 }
                 songPosStep = posStep;
@@ -497,6 +535,7 @@ public:
             }
             patternPosSteps = (float) std::fmod (std::fmod (s, (double) len) + len, (double) len);
             songPosStep = -1;
+            for (auto& sl : songPosSlots) sl = -1;
             songPosPpq = -1.0f;
             renderRange (pattern, 0.0, true, ppqStart, ppqEnd, 0);
         }
@@ -535,7 +574,7 @@ public:
     /** Writes a live pad hit into the current step pattern (when recording). */
     void recordHit (int pad, float velocity, int sampleOffset)
     {
-        if (! recording.load() || ! running)
+        if (! recording.load() || ! running || wasPlayingSong)
             return;
 
         const int pattern = currentPattern.load();
@@ -554,7 +593,7 @@ public:
     /** row: pad (drum) or MIDI note (melodic, from chromatic MIDI). */
     void recordPianoNoteOn (int row, float velocity, int sampleOffset, bool melodic)
     {
-        if (! pianoRecording.load() || ! running || row < 0 || row > 127)
+        if (! pianoRecording.load() || ! running || wasPlayingSong || row < 0 || row > 127)
             return;
         if (blockPpq + sampleOffset * ppqPerSample < countInUntil - stepLengthPpq * 0.5)
             return; // still counting in
@@ -569,7 +608,7 @@ public:
             return;
         auto& h = held[melodic ? 1 : 0][(size_t) row];
         h.down = false;
-        if (! running)
+        if (! running || wasPlayingSong)
             return;
 
         const int pattern = currentPattern.load();
@@ -879,6 +918,8 @@ public:
         if (! internalPlay.load()) return;
         paused = true;
         internalPlay = false;
+        if (stopSound.load() != 2)
+            stopSound = 1; // fade out sounding pads (including one-shots) on pause
     }
     /** PLAY after PAUSE (pattern or song, whichever was paused). */
     void resumePlayback()
@@ -991,5 +1032,6 @@ private:
     bool chasePending = false;     // audio thread: start the notes that span the play position
     juce::uint32 lastStopMs = 0;   // message thread: for the double STOP
     bool running = false, wasInternal = false;
+    bool songEnded = false, wasPlayingSong = false;
 };
 } // namespace rz

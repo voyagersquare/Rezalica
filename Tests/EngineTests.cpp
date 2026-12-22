@@ -354,6 +354,21 @@ int main (int argc, char** argv)
             std::cout << "       beats loop: largest sample step " << maxStepOut << " (original " << maxStepIn << ")\n";
             check (maxStepOut < maxStepIn * 1.6f, "beats: loop forward is click-free");
         }
+        // a steady tone has no transients: Beats must not cut it (it used to find one every ~2200 samples)
+        {
+            for (double rate : { 44100.0, 48000.0 })
+            {
+                juce::AudioBuffer<float> steady (2, (int) rate * 2);
+                for (int i = 0; i < steady.getNumSamples(); ++i)
+                    for (int ch = 0; ch < 2; ++ch)
+                        steady.setSample (ch, i, 0.4f * std::sin (juce::MathConstants<float>::twoPi * 440.0f * (float) i / (float) rate));
+                const auto onsets = rz::stretch::findOnsets (steady, rate);
+                std::cout << "       steady 440 Hz tone at " << rate << " Hz: " << onsets.size() << " onset(s)\n";
+                check (onsets.size() == 1, "onsets: a steady tone has no false transients");
+            }
+            const auto clickOnsets = rz::stretch::findOnsets (clicks, sr);
+            check (clickOnsets.size() == 8, "onsets: every click is still found");
+        }
         auto squeezed = rz::stretch::beats (clicks, sr, 44100, 0, 1, 100.0f, 8.0);
         check (squeezed.getNumSamples() == 44100 && squeezed.getMagnitude (0, 3 * 5512, 300) > 0.3f, "beats: speeding up keeps the hits");
     }
@@ -2138,6 +2153,173 @@ int main (int argc, char** argv)
         sq.stopPressed();
         blocks (10);
         sq.locateTo (0.0);
+    }
+
+    {
+        // SONG end: long one-shot pad (A1), looped pad, piano roll overflow note, clearing last song step,
+        // and stale empty-pattern preview sample when starting a song.
+        auto longFile = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("rezalica_long.wav");
+        auto tp = std::make_unique<RezalicaProcessor> (false);
+        auto& t = *tp;
+        t.prepareToPlay (48000.0, 480); // 10 ms blocks
+        t.loadFileToPad (0, longFile); // A1: 4 s tone
+        t.getEngine().getPad (0).releaseMs = 30.0f;
+        t.getEngine().getPad (0).gate = false;
+        t.getEngine().getPad (0).loop = false;
+        auto& sq = t.getSequencer();
+        sq.syncToHost = false;
+        sq.bpm = 120.0f; // 1 bar (16 steps) = 2 s
+        sq.length[0] = 16;
+        sq.setStep (0, 0, 0, 127); // A1 one-shot at bar 1 beat 1 (runs for 4 s unless released)
+        sq.setSceneSlot (0, 0, 0);
+        sq.setSongStep (0, 0);
+        sq.songLoop = false;
+
+        juce::AudioBuffer<float> buf (2, 480);
+        auto blocks = [&] (int n)
+        {
+            float pk = 0.0f;
+            for (int i = 0; i < n; ++i)
+            {
+                juce::MidiBuffer m;
+                buf.clear();
+                t.processBlock (buf, m);
+                pk = buf.getMagnitude (0, 0, 480);
+            }
+            return pk;
+        };
+
+        // 1) Long one-shot A1 stops with its release when the 2 s song ends (does not ring for 4 s)
+        sq.playSong();
+        const float midSong = blocks (195); // 1.95 s: still inside song, A1 is sounding
+        const float afterEnd = blocks (20); // 2.15 s: 0.15 s after song end (> 30 ms release)
+        check (midSong > 0.05f && ! sq.internalPlay.load() && ! sq.isRunning() && afterEnd < 1.0e-4f,
+               "song end: a long one-shot pad (A1) fades out and stops when the song finishes");
+
+        // 2) Clearing the last song step while playing stops the song instead of looping pattern mode
+        sq.setSongStep (0, 0);
+        sq.playSong();
+        blocks (10);
+        sq.setSongStep (0, -1);
+        const float afterClear = blocks (20);
+        check (! sq.internalPlay.load() && ! sq.isRunning() && afterClear < 1.0e-4f,
+               "song end: removing the last song step mid-playback stops playback cleanly");
+
+        // 3) Starting a song stops a lingering empty-pattern preview sample (selected pad = A1)
+        sq.setStep (0, 0, 0, 0);
+        sq.setSongStep (0, 0);
+        t.selectedPad = 0;
+        t.getEngine().getPad (0).loop = true;
+        sq.currentPattern = 1; // empty pattern
+        sq.playPattern();
+        const float previewPk = blocks (10);
+        sq.playSong(); // song plays empty P1 -> preview from A1 must stop
+        const float duringSong = blocks (15);
+        check (previewPk > 0.05f && duringSong < 1.0e-4f,
+               "song start: stops a lingering empty-pattern preview sample on A1");
+        sq.stopPressed();
+        blocks (10);
+        t.getEngine().getPad (0).loop = false;
+
+        // 4) Piano roll note extending past pattern length in song mode ends at the song end
+        rz::NoteClip::Ptr clip = new rz::NoteClip();
+        rz::PianoNote n; n.id = sq.newNoteId(); n.kind = rz::NoteClip::drum; n.row = 0;
+        n.start = 12.0f; n.length = 16.0f; n.velocity = 127; // overflows 16-step pattern by 12 steps
+        clip->notes = { n };
+        sq.setClip (0, clip);
+        t.getEngine().getPad (0).gate = true;
+        sq.setSongStep (0, 0);
+        sq.playSong();
+        const float noteOn = blocks (170); // 1.70 s: note started at 1.50 s
+        const float noteAfterSong = blocks (45); // 2.15 s: past 2.0 s song end
+        check (noteOn > 0.05f && ! sq.internalPlay.load() && noteAfterSong < 1.0e-4f,
+               "song end: piano roll note overflowing pattern length is clamped and stopped");
+
+        // 5) Under host playback past song end, song releases notes and stops clicking once
+        {
+            struct DummyPlayHead : public juce::AudioPlayHead
+            {
+                double ppq = 0.0;
+                juce::Optional<PositionInfo> getPosition() const override
+                {
+                    PositionInfo info;
+                    info.setBpm (120.0);
+                    info.setIsPlaying (true);
+                    info.setPpqPosition (ppq);
+                    return info;
+                }
+            } ph;
+            t.setPlayHead (&ph);
+            sq.syncToHost = true;
+            sq.songMode = true;
+            sq.songLoop = false;
+            sq.metronome = true;
+            sq.internalPlay = true;
+            ph.ppq = 3.5; // near end of 4.0 PPQ song
+            for (int i = 0; i < 40; ++i)
+            {
+                juce::MidiBuffer m;
+                buf.clear();
+                t.processBlock (buf, m);
+                ph.ppq += (120.0 / 60.0 / 48000.0) * 480.0;
+            }
+            const bool clicksStopped = (sq.numClicks == 0);
+            const bool engineStopped = ! t.getEngine().isPadSounding (0);
+            check (clicksStopped && engineStopped && ! sq.isRunning(),
+                   "song end under host: releases notes, stops running and stops metronome clicks");
+            t.setPlayHead (nullptr);
+            sq.syncToHost = false;
+            sq.metronome = false;
+            sq.stopPlayback();
+        }
+
+        // 6) PAUSE fades out a long one-shot sample instead of letting it keep playing
+        t.getEngine().getPad (0).gate = false;
+        t.getEngine().getPad (0).loop = false;
+        sq.setClip (0, new rz::NoteClip());
+        sq.setStep (0, 0, 0, 127);
+        sq.setSongStep (0, 0);
+        sq.playSong();
+        const float beforePause = blocks (10);
+        sq.pausePlayback();
+        const float afterPause = blocks (15);
+        check (beforePause > 0.05f && sq.isPaused() && afterPause < 1.0e-4f,
+               "pause: fades out a long one-shot sample");
+        sq.stopPlayback();
+        blocks (5);
+
+        // 7) REC armed in Step Seq / Piano Roll does not cause count-in or record hits during Song mode
+        sq.recording = true;
+        sq.pianoRecording = true;
+        sq.countInBars = 2;
+        sq.setStep (0, 1, 0, 0);
+        sq.playSong();
+        blocks (5);
+        const bool noCountIn = ! sq.countingIn.load();
+        sq.recordHit (1, 1.0f, 0);
+        check (noCountIn && sq.getStep (0, 1, 0) == 0,
+               "song mode: ignores armed REC count-in and live step recording");
+        sq.recording = false;
+        sq.pianoRecording = false;
+        sq.countInBars = 0;
+        sq.stopPlayback();
+        blocks (5);
+
+        // 8) Multi-track Song mode: currentStep follows the first track, not later tracks
+        sq.usedTracks = 2;
+        sq.length[0] = 16;
+        sq.length[1] = 8;
+        sq.setSceneSlot (0, 0, 0); // track 1: P1 (16 steps)
+        sq.setSceneSlot (1, 0, 1); // track 2: P2 (8 steps)
+        sq.setSongStep (0, 0, 0);
+        sq.setSongStep (0, 0, 1);
+        sq.playSong();
+        blocks (115); // 1.15 s at 120 BPM = ~9.2 steps -> track 1 step 9, track 2 would be past len 8
+        check (sq.currentStep.load() >= 8 && sq.currentStep.load() <= 10,
+               "multi-track song: currentStep follows the first track");
+        sq.stopPlayback();
+        sq.usedTracks = 1;
+        blocks (5);
     }
 
     {

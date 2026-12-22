@@ -543,7 +543,17 @@ void ScenePanel::timerCallback()
 
     const double total = s.songTotalPpq();
     const double bpm = juce::jmax (20.0f, s.effectiveBpm.load());
-    lengthLabel.setText ("Song: " + juce::String (s.songLengthSteps()) + " steps  |  " + juce::String (total / 4.0, 0) + " bars",
+    auto formatBars = [] (double bars)
+    {
+        if (std::abs (bars - std::round (bars)) < 1.0e-3)
+            return juce::String ((int) std::round (bars));
+        auto str = juce::String (bars, 2);
+        while (str.endsWithChar ('0')) str = str.dropLastCharacters (1);
+        if (str.endsWithChar ('.')) str = str.dropLastCharacters (1);
+        return str;
+    };
+    const auto barsText = formatBars (total / 4.0) + " bars";
+    lengthLabel.setText ("Song: " + juce::String (s.songLengthSteps()) + " steps  |  " + barsText,
                          juce::dontSendNotification);
 
     // song clock
@@ -557,7 +567,7 @@ void ScenePanel::timerCallback()
                        + "." + juce::String (tenths % 10);
         const int sixteenths = (int) std::floor (q * 4.0 + 1.0e-6);
         songTimer.bars = juce::String (sixteenths / 16 + 1) + "." + juce::String ((sixteenths / 4) % 4 + 1) + "." + juce::String (sixteenths % 4 + 1);
-        songTimer.total = timeString (total * 60.0 / bpm) + "  (" + juce::String (total / 4.0, 0) + " bars)";
+        songTimer.total = timeString (total * 60.0 / bpm) + "  (" + barsText + ")";
         songTimer.running = on;
         songTimer.repaint();
     }

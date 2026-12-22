@@ -398,12 +398,15 @@ void RezalicaProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
     {
         engine.allNotesOff();
         instrumentsAllNotesOff();
+        pendingSeqOff.fill (-1.0);
         clickSamplesLeft = 0;
     }
     else if (stopKind == 1)
     {
         engine.releaseAll();
         instrumentsAllNotesOff();
+        if (! sequencer.isRunning())
+            pendingSeqOff.fill (-1.0);
     }
 
     // MIDI clock out
@@ -425,6 +428,11 @@ void RezalicaProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
     if (sequencer.justRestarted)
     {
         recorder.sequencerStarted(); // resampling a pattern starts exactly with it
+        if (playingSampleOnPlay)
+        {
+            addTaggedEvent (0, evOffTag, -1, 0.0f, 0.0f, playSampleTag, true);
+            playingSampleOnPlay = false;
+        }
         // PLAY with an empty pattern (no steps, no piano roll notes): the selected pad's sample plays
         // (with LOOP it loops until STOP, else it plays once)
         // (not while REC is armed: then PLAY starts the recording, not the sample)
@@ -672,7 +680,7 @@ void RezalicaProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
 
         switch (e.type)
         {
-            case evStopAll: engine.allNotesOff(); instrumentsAllNotesOff(); sequencer.internalPlay = false; break;
+            case evStopAll: engine.allNotesOff(); instrumentsAllNotesOff(); sequencer.stopPlayback(); pendingSeqOff.fill (-1.0); break;
             case evOff:     engine.noteOff (e.pad, false); break;
             case evOffSeq:  engine.noteOff (e.pad, true); break;
             case evOffTag:  engine.noteOffTag (e.tag, e.flag); break;
