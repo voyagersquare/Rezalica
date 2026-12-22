@@ -633,7 +633,7 @@ void ScenePanel::resized()
     auto b = getLocalBounds().reduced (10);
     auto top = b.removeFromTop (40);
     transport.setBounds (top.removeFromLeft (transport.getIdealWidth (44)).withSizeKeepingCentre (transport.getIdealWidth (44), 38)); top.removeFromLeft (8);
-    loopButton.setBounds (top.removeFromLeft (70).withSizeKeepingCentre (70, 32)); top.removeFromLeft (12);
+    loopButton.setBounds (top.removeFromLeft (70).withSizeKeepingCentre (70, 36)); top.removeFromLeft (12);
     bpmSlider.setVisible (false);
     ledBpm.setBounds (top.removeFromLeft (90).withSizeKeepingCentre (90, 42)); top.removeFromLeft (8);
     tracksBox.setBounds (top.removeFromLeft (100).withSizeKeepingCentre (100, 30)); top.removeFromLeft (12);
@@ -646,10 +646,10 @@ void ScenePanel::resized()
     hintLabel.setBounds (b.removeFromBottom (18));
     b.removeFromBottom (6);
 
-    const int avail = b.getHeight() - 2 * 30 - 16 - SongGrid::rulerHeight;
+    const int avail = b.getHeight() - 2 * 36 - 16 - SongGrid::rulerHeight;
     const int rowH = juce::jmax (60, avail / 2); // smaller when it sits inside the main window
 
-    auto sceneHead = b.removeFromTop (26);
+    auto sceneHead = b.removeFromTop (32);
     for (int i = (int) slotPages.size(); --i >= 0;)
     {
         slotPages[(size_t) i].setBounds (sceneHead.removeFromRight (80));
@@ -660,7 +660,7 @@ void ScenePanel::resized()
     scene.setBounds (b.removeFromTop (rowH));
 
     b.removeFromTop (16);
-    auto songHead = b.removeFromTop (26);
+    auto songHead = b.removeFromTop (32);
     for (int i = (int) songPages.size(); --i >= 0;)
     {
         songPages[(size_t) i].setBounds (songHead.removeFromRight (80));

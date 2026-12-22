@@ -1593,16 +1593,16 @@ void PianoRollPanel::resized()
     const bool melodic = editor.getViewMode() == NoteClip::melodic;
 
     // (a little narrower than before, so the scale controls fit)
-    auto row1 = b.removeFromTop (30);
+    auto row1 = b.removeFromTop (36);
     playButton.setVisible (false);
     recButton.setVisible (false);
-    transport.setBounds (row1.removeFromLeft (transport.getIdealWidth (34))); row1.removeFromLeft (8);
+    transport.setBounds (row1.removeFromLeft (transport.getIdealWidth (34)).withSizeKeepingCentre (transport.getIdealWidth (34), 32)); row1.removeFromLeft (8);
     // the sampler's tempo (one tempo for everything): LED display instead of SYNC HOST + BPM bar
     syncButton.setVisible (false);
     bpmSlider.setVisible (false);
-    ledBpm.setBounds (row1.removeFromLeft (80).withSizeKeepingCentre (80, 34).translated (0, -2)); row1.removeFromLeft (8);
-    patternBox.setBounds (row1.removeFromLeft (86)); row1.removeFromLeft (4);
-    lengthBox.setBounds (row1.removeFromLeft (92)); row1.removeFromLeft (10);
+    ledBpm.setBounds (row1.removeFromLeft (80).withSizeKeepingCentre (80, 34).translated (0, -1)); row1.removeFromLeft (8);
+    patternBox.setBounds (row1.removeFromLeft (86).withHeight (25)); row1.removeFromLeft (4);
+    lengthBox.setBounds (row1.removeFromLeft (92).withHeight (25)); row1.removeFromLeft (10);
     drumButton.setBounds (row1.removeFromLeft (70)); row1.removeFromLeft (4);
     melodicButton.setBounds (row1.removeFromLeft (82)); row1.removeFromLeft (8);
     // the buttons keep their size; in a narrow window the pad and scale menus get smaller
@@ -1610,20 +1610,20 @@ void PianoRollPanel::resized()
     toScaleButton.setBounds (row1.removeFromRight (juce::jmin (78, row1.getWidth()))); row1.removeFromRight (4);
     const int flexible = juce::jmax (0, row1.getWidth() - 92 - 56 - 18);
     const int padW = juce::jlimit (60, 112, flexible * 2 / 5);
-    padBox.setBounds (row1.removeFromLeft (padW)); row1.removeFromLeft (4);
+    padBox.setBounds (row1.removeFromLeft (padW).withHeight (25)); row1.removeFromLeft (4);
     midiKeysButton.setBounds (row1.removeFromLeft (juce::jmin (92, row1.getWidth()))); row1.removeFromLeft (10);
     // MELODIC: key + scale + TO SCALE
-    keyBox.setBounds (row1.removeFromLeft (juce::jmin (56, row1.getWidth()))); row1.removeFromLeft (4);
-    scaleBox.setBounds (row1.removeFromLeft (juce::jmin (210, row1.getWidth())));
+    keyBox.setBounds (row1.removeFromLeft (juce::jmin (56, row1.getWidth())).withHeight (25)); row1.removeFromLeft (4);
+    scaleBox.setBounds (row1.removeFromLeft (juce::jmin (210, row1.getWidth())).withHeight (25));
 
     b.removeFromTop (6);
-    auto row2 = b.removeFromTop (28);
-    pencilButton.setBounds (row2.removeFromLeft (40)); row2.removeFromLeft (8);
-    snapBox.setBounds (row2.removeFromLeft (100)); row2.removeFromLeft (4);
+    auto row2 = b.removeFromTop (34);
+    pencilButton.setBounds (row2.removeFromLeft (40).withHeight (24)); row2.removeFromLeft (8);
+    snapBox.setBounds (row2.removeFromLeft (100).withHeight (24)); row2.removeFromLeft (4);
     quantizeButton.setBounds (row2.removeFromLeft (84)); row2.removeFromLeft (8);
-    velocitySlider.setBounds (row2.removeFromLeft (118)); row2.removeFromLeft (8);
+    velocitySlider.setBounds (row2.removeFromLeft (118).withHeight (24)); row2.removeFromLeft (8);
     humanizeButton.setBounds (row2.removeFromLeft (88)); row2.removeFromLeft (4);
-    humanizeSlider.setBounds (row2.removeFromLeft (112)); row2.removeFromLeft (8);
+    humanizeSlider.setBounds (row2.removeFromLeft (112).withHeight (24)); row2.removeFromLeft (8);
     undoButton.setBounds (row2.removeFromLeft (52)); row2.removeFromLeft (4);
     redoButton.setBounds (row2.removeFromLeft (52)); row2.removeFromLeft (8);
     clearButton.setBounds (row2.removeFromLeft (62)); row2.removeFromLeft (4);
@@ -1633,8 +1633,8 @@ void PianoRollPanel::resized()
         dragWavButton.setVisible (false);
         dragMidiButton.setVisible (false);
     }
-    metronome.setBounds (row2.removeFromLeft (juce::jmin (116, row2.getWidth()))); row2.removeFromLeft (8);
-    chordBox.setBounds (row2.removeFromLeft (juce::jmin (110, row2.getWidth()))); // MELODIC: the chord a drawn note makes
+    metronome.setBounds (row2.removeFromLeft (juce::jmin (116, row2.getWidth())).withHeight (24)); row2.removeFromLeft (8);
+    chordBox.setBounds (row2.removeFromLeft (juce::jmin (110, row2.getWidth())).withHeight (24)); // MELODIC: the chord a drawn note makes
     juce::ignoreUnused (melodic);
 
     b.removeFromTop (6);

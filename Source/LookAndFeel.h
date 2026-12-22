@@ -65,6 +65,31 @@ inline const juce::Image& metalPlate()
 }
 } // namespace uiAssets
 
+inline bool buttonHasLabelBelow (const juce::Button& b)
+{
+    if (dynamic_cast<const juce::TextButton*> (&b) == nullptr || b.getButtonText().isEmpty())
+        return false;
+    return (bool) b.getProperties().getWithDefault ("labelBelow", b.getHeight() >= 30);
+}
+
+inline int buttonLabelHeight (const juce::Button& b)
+{
+    return juce::jlimit (11, 14, juce::roundToInt ((float) b.getHeight() * 0.34f));
+}
+
+inline juce::Rectangle<float> rockerSwitchBounds (const juce::Button& b)
+{
+    auto r = b.getLocalBounds().toFloat().reduced (0.5f, 0.5f);
+    if (buttonHasLabelBelow (b))
+    {
+        r.removeFromBottom ((float) buttonLabelHeight (b));
+        const float maxW = juce::jmax (r.getHeight() * 2.95f, 28.0f);
+        if (r.getWidth() > maxW)
+            r = r.withSizeKeepingCentre (maxW, r.getHeight());
+    }
+    return r;
+}
+
 class RezalicaLookAndFeel : public juce::LookAndFeel_V4
 {
 public:
@@ -110,7 +135,7 @@ public:
                                bool highlighted, bool down) override
     {
         using namespace colours;
-        auto r = b.getLocalBounds().toFloat().reduced (0.5f, 0.5f);
+        auto r = rockerSwitchBounds (b);
         const bool on = b.getToggleState();
         const bool redStyle = (bool) b.getProperties().getWithDefault ("rockerRed", false);
         const bool customBg = b.isColourSpecified (juce::TextButton::buttonColourId);
@@ -120,7 +145,7 @@ public:
 
         // soft chassis contact shadow beneath the switch bezel (light from upper left)
         g.setColour (juce::Colours::black.withAlpha (down ? 0.45f : 0.65f));
-        g.fillRoundedRectangle (r.translated (0.8f, down ? 1.0f : 2.2f).reduced (0.5f), 3.0f);
+        g.fillRoundedRectangle (r.translated (0.8f, down ? 1.0f : 2.0f).reduced (0.5f), 3.0f);
 
         const auto& sprite = useRed
             ? (pressedVisual ? uiAssets::rockerRedOn() : uiAssets::rockerRedOff())
@@ -161,7 +186,6 @@ public:
         }
         else
         {
-            // fallback if image data unavailable
             g.setColour (useRed ? accent : buttonFace);
             g.fillRoundedRectangle (r, 3.5f);
             g.setColour (juce::Colours::black.withAlpha (0.6f));
@@ -172,32 +196,38 @@ public:
     void drawButtonText (juce::Graphics& g, juce::TextButton& b, bool, bool down) override
     {
         using namespace colours;
-        const bool on = b.getToggleState();
-        const bool redStyle = (bool) b.getProperties().getWithDefault ("rockerRed", false);
-        const bool customBg = b.isColourSpecified (juce::TextButton::buttonColourId);
-        const bool useRed = redStyle || on || (customBg && b.findColour (juce::TextButton::buttonColourId).getRed() > 140
-                                               && b.findColour (juce::TextButton::buttonColourId).getGreen() < 90);
-        const bool pressedVisual = on || down;
+        if (buttonHasLabelBelow (b))
+        {
+            // hardware silkscreen legend printed beneath the 3D rocker switch
+            const int labelH = buttonLabelHeight (b);
+            auto r = b.getLocalBounds().removeFromBottom (labelH);
+            const bool onMetal = (bool) b.getProperties().getWithDefault ("onMetal", false);
+            const float fontH = juce::jlimit (8.5f, 10.5f, (float) labelH * 0.88f);
+            g.setFont (juce::Font (juce::FontOptions (fontH, juce::Font::bold)));
 
-        auto txt = juce::Colour (0xfff6f2e8); // crisp white-cream silkscreen print on both red and gunmetal rockers
+            auto txt = onMetal ? juce::Colour (0xff191a1d) : juce::Colour (0xfff0ebe0);
+            auto shd = onMetal ? juce::Colours::white.withAlpha (0.55f) : juce::Colours::black.withAlpha (0.80f);
+            if (! b.isEnabled()) { txt = txt.withAlpha (0.42f); shd = shd.withAlpha (0.18f); }
+
+            g.setColour (shd);
+            g.drawFittedText (b.getButtonText(), r.translated (0, 1), juce::Justification::centred, 1, 0.72f);
+            g.setColour (txt);
+            g.drawFittedText (b.getButtonText(), r, juce::Justification::centred, 1, 0.72f);
+            return;
+        }
+
+        // compact switches (e.g. Mixer M/S): text stays centered on the switch face
+        const bool on = b.getToggleState();
+        const bool pressedVisual = on || down;
+        auto txt = juce::Colour (0xfff6f2e8);
         if (! b.isEnabled()) txt = txt.withAlpha (0.45f);
         g.setFont (getTextButtonFont (b, b.getHeight()));
-
-        auto r = b.getLocalBounds().reduced (5, 2);
-        // keep text clear of the molded O / I mark sitting at ~16% from each edge of the red rocker
-        if (useRed && b.getWidth() >= 40)
-        {
-            const int pad = juce::jlimit (9, 18, juce::roundToInt ((float) b.getWidth() * 0.16f));
-            if (pressedVisual) r.removeFromLeft (pad);
-            else               r.removeFromRight (pad);
-        }
+        auto r = b.getLocalBounds().reduced (3, 1);
         if (pressedVisual) r = r.translated (0, 1);
-
-        // subtle dark molded shadow under silkscreen lettering
         g.setColour (juce::Colours::black.withAlpha (b.isEnabled() ? 0.65f : 0.25f));
-        g.drawFittedText (b.getButtonText(), r.translated (0, 1), juce::Justification::centred, 2);
+        g.drawFittedText (b.getButtonText(), r.translated (0, 1), juce::Justification::centred, 1, 0.75f);
         g.setColour (txt);
-        g.drawFittedText (b.getButtonText(), r, juce::Justification::centred, 2);
+        g.drawFittedText (b.getButtonText(), r, juce::Justification::centred, 1, 0.75f);
     }
 
     void drawComboBox (juce::Graphics& g, int w, int h, bool, int, int, int, int, juce::ComboBox& box) override

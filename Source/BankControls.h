@@ -30,9 +30,10 @@ public:
         juce::TextButton::paintButton (g, highlighted, down);
         if (processor == nullptr) return;
         const float pos = bankDbToPos (processor->getBankGainDb (bank));
-        auto r = getLocalBounds().toFloat().reduced (5.0f, 0.0f);
+        const bool labelBelow = buttonHasLabelBelow (*this);
+        auto r = (labelBelow ? rockerSwitchBounds (*this) : getLocalBounds().toFloat()).reduced (5.0f, 0.0f);
         g.setColour (juce::Colour (0xffffc94a));
-        g.fillRect (r.getX(), r.getBottom() - 3.0f, r.getWidth() * pos, 2.0f);
+        g.fillRect (r.getX(), r.getBottom() - (labelBelow ? 2.0f : 3.0f), r.getWidth() * pos, 2.0f);
     }
 };
 

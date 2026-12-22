@@ -239,6 +239,10 @@ RezalicaEditor::RezalicaEditor (RezalicaProcessor& p)
     samplingButton.getProperties().set ("rockerRed", true);
     lazyButton.getProperties().set ("rockerRed", true);
     stopButton.getProperties().set ("rockerRed", true);
+    for (auto* b : { &fileButton, &browserButton, &midiButton, &samplingButton, &masterFxButton,
+                     &lazyButton, &undoButton, &redoButton, &seqButton, &pianoRollButton,
+                     &sceneButton, &deckButton, &munjaButton, &stopButton, &loadChopButton })
+        b->getProperties().set ("onMetal", true);
     styleToggle (playButton, juce::Colour (0xff6fd36f));
     playButton.setTooltip ("Play the selected pattern: step sequencer + piano roll (space bar). Independent of scenes / song");
     stopPlayButton.setTooltip ("Stop (space bar)");
@@ -2183,6 +2187,8 @@ void RezalicaEditor::renderFaceplate()
                 const auto r = c->getBounds() + origin;
                 if (dynamic_cast<rz::PadButton*> (c) != nullptr)
                     cast (r.reduced (3), 7.0f);
+                else if (auto* tb = dynamic_cast<juce::TextButton*> (c); tb != nullptr && rz::buttonHasLabelBelow (*tb))
+                    cast (rz::rockerSwitchBounds (*tb).translated ((float) r.getX(), (float) r.getY()).toNearestInt(), 4.0f);
                 else if (dynamic_cast<juce::Button*> (c) != nullptr || dynamic_cast<juce::ComboBox*> (c) != nullptr)
                     cast (r.reduced (1), 4.0f);
                 else if (c == browserPanel.get() || c == dockedPanel() || c == mixer.get())
@@ -2367,9 +2373,9 @@ void RezalicaEditor::paint (juce::Graphics& g)
         g.drawHorizontalLine ((int) pf.getBottom(), pf.getX() + 8.0f, pf.getRight() - 8.0f);
         const int bank = processor.currentBank.load();
         const int lo = RezalicaProcessor::midiBaseNote + bank * rz::padsPerBank;
-        auto info = padArea.reduced (10).removeFromTop (24);
+        auto info = padArea.reduced (10).removeFromTop (34).withSizeKeepingCentre (padArea.reduced (10).getWidth(), 24);
         info.setRight (bankButtons[0].getX() - 6);
-        g.setColour (ink);
+        g.setColour (text);
         g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
         const int layout = processor.getPadNoteLayout();
         const juce::String midiText = layout == RezalicaProcessor::layoutRezalica
@@ -2379,6 +2385,7 @@ void RezalicaEditor::paint (juce::Graphics& g)
                                                                              : juce::String ("MIDI: custom");
         g.drawFittedText ("BANK " + juce::String::charToString ((juce::juce_wchar) ('A' + bank)) + "   " + midiText,
                           info.removeFromTop (12), juce::Justification::centredLeft, 1, 1.0f);
+        g.setColour (text.withAlpha (0.72f));
         g.setFont (juce::FontOptions (10.5f));
         g.drawFittedText ("keys 1-4  Q-R  A-F  Z-V", info, juce::Justification::centredLeft, 1, 1.0f);
     }
@@ -2434,11 +2441,25 @@ void RezalicaEditor::layoutComponents()
     headerArea = topBlock;
     {
         auto row = topBlock.withTrimmedLeft (logoArea.getWidth() + 12);
-        row = row.withY ((isStandalone ? transportCentreY : row.getCentreY()) - 14).withHeight (29); // one line with the transport keys
+        row = row.withY ((isStandalone ? transportCentreY : row.getCentreY()) - 13).withHeight (40); // room for the silkscreen label below each rocker
         // the header keys are 3 % bigger than their base size
         auto sz = [] (int w) { return juce::roundToInt ((float) w * 1.03f); };
-        auto put = [&row, sz] (juce::Component& c, int w, int gap = 3) { c.setBounds (row.removeFromLeft (sz (w))); row.removeFromLeft (gap); };
-        auto putRight = [&row, sz] (juce::Component& c, int w, int gap = 3) { c.setBounds (row.removeFromRight (sz (w))); row.removeFromRight (gap); };
+        auto put = [&row, sz] (juce::Component& c, int w, int gap = 3)
+        {
+            auto slot = row.removeFromLeft (sz (w));
+            if (dynamic_cast<juce::TextButton*> (&c) == nullptr)
+                slot = slot.withHeight (26);
+            c.setBounds (slot);
+            row.removeFromLeft (gap);
+        };
+        auto putRight = [&row, sz] (juce::Component& c, int w, int gap = 3)
+        {
+            auto slot = row.removeFromRight (sz (w));
+            if (dynamic_cast<juce::TextButton*> (&c) == nullptr)
+                slot = slot.withHeight (26);
+            c.setBounds (slot);
+            row.removeFromRight (gap);
+        };
         if (isStandalone)
         {
             // FILE + BROWSER next to the name; everything else to the right, up to the transport keys
@@ -2498,8 +2519,8 @@ void RezalicaEditor::layoutComponents()
         fxArea = filterArea = satArea = delayArea = reverbArea = {};
         {
             auto s = sampleArea.reduced (10);
-            auto titleRow = s.removeFromBottom (24);
-            s.removeFromBottom (6);
+            auto titleRow = s.removeFromBottom (34);
+            s.removeFromBottom (4);
             waveform.setBounds (s.reduced (tvBezel)); // room for the TV frame
             clearPadButton.setBounds (titleRow.removeFromRight (70)); titleRow.removeFromRight (6);
             renderButton.setBounds (titleRow.removeFromRight (80));   titleRow.removeFromRight (6);
@@ -2524,7 +2545,7 @@ void RezalicaEditor::layoutComponents()
     // ---- sample + pad strip ----
     {
         auto s = sampleArea.reduced (10);
-        waveform.setBounds (s.removeFromTop (s.getHeight() - 190).reduced (tvBezel)); // room for the TV frame
+        waveform.setBounds (s.removeFromTop (s.getHeight() - 208).reduced (tvBezel)); // room for the TV frame + label-below rockers
         s.removeFromTop (8);
         // the pad's own EFFECTS (6 slots) on the right, from the title row down
         if (padFx != nullptr)
@@ -2534,7 +2555,7 @@ void RezalicaEditor::layoutComponents()
             s.removeFromRight (12);
         }
         // the title row: the pad's name, then the keys (a little smaller, on the left)
-        auto titleRow = s.removeFromTop (24);
+        auto titleRow = s.removeFromTop (34);
         for (auto [c, w] : std::initializer_list<std::pair<juce::Component*, int>> {
                  { &warpButton, 58 }, { &stretchButton, 78 }, { &trimButton, 54 }, { &renderButton, 70 }, { &clearPadButton, 58 } })
         {
@@ -2550,13 +2571,13 @@ void RezalicaEditor::layoutComponents()
         for (auto* k : { &gainKnob, &panKnob, &pitchKnob, &attackKnob, &releaseKnob, &startKnob, &endKnob })
             k->setBounds (knobs.removeFromLeft (kw).reduced (2, 0));
 
-        s.removeFromTop (8);
+        s.removeFromTop (6);
         // the keys in one row on the left, a little smaller
-        auto toggles = s.removeFromTop (28);
+        auto toggles = s.removeFromTop (34);
         for (auto [t, w] : std::initializer_list<std::pair<juce::Component*, int>> {
                  { &loopButton, 60 }, { &reverseButton, 80 }, { &gateButton, 60 }, { &muteButton, 60 } })
             t->setBounds (toggles.removeFromLeft (w).reduced (2, 0));
-        chokeBox.setBounds (toggles.removeFromLeft (86).reduced (2, 0));
+        chokeBox.setBounds (toggles.removeFromLeft (86).reduced (2, 0).withHeight (23));
         normalizeButton.setBounds (toggles.removeFromLeft (100).reduced (2, 0));
     }
 
@@ -2952,26 +2973,27 @@ void RezalicaEditor::layoutPhone()
 void RezalicaEditor::layoutChopInfo (juce::Rectangle<int>& titleRow)
 {
     // transient sensitivity and the number of slices sit in the pad title row, left of WARP
+    const int infoH = juce::jmin (23, titleRow.getHeight());
     titleRow.removeFromRight (8);
     if (sensitivitySlider.isVisible())
     {
-        sensitivitySlider.setBounds (titleRow.removeFromRight (110));
+        sensitivitySlider.setBounds (titleRow.removeFromRight (110).withHeight (infoH));
         titleRow.removeFromRight (6);
     }
-    sliceCountLabel.setBounds (titleRow.removeFromRight (70));
+    sliceCountLabel.setBounds (titleRow.removeFromRight (70).withHeight (infoH));
 }
 
 void RezalicaEditor::layoutPads()
 {
     {
         auto p = padArea.reduced (10);
-        auto bankRow = p.removeFromTop (24);
+        auto bankRow = p.removeFromTop (34);
         for (int bi = rz::numBanks; --bi >= 0;)
         {
             bankButtons[(size_t) bi].setBounds (bankRow.removeFromRight (50));
             bankRow.removeFromRight (4);
         }
-        p.removeFromTop (6);
+        p.removeFromTop (4);
         const int cw = p.getWidth() / 4, ch = p.getHeight() / 4;
         for (int i = 0; i < rz::padsPerBank; ++i)
             pads[(size_t) i]->setBounds (p.getX() + (i % 4) * cw, p.getY() + (i / 4) * ch, cw, ch);

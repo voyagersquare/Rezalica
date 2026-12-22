@@ -599,26 +599,26 @@ void SequencerPanel::paint (juce::Graphics& g)
 void SequencerPanel::resized()
 {
     auto b = getLocalBounds().reduced (10);
-    auto top = b.removeFromTop (32);
+    auto top = b.removeFromTop (38);
 
     playButton.setVisible (false);
     recButton.setVisible (false);
-    transport.setBounds (top.removeFromLeft (transport.getIdealWidth (40))); top.removeFromLeft (8);
+    transport.setBounds (top.removeFromLeft (transport.getIdealWidth (40)).withSizeKeepingCentre (transport.getIdealWidth (40), 34)); top.removeFromLeft (8);
     syncButton.setVisible (false);   // one tempo for the whole sampler: the LED display
     bpmSlider.setVisible (false);
-    ledBpm.setBounds (top.removeFromLeft (84).withSizeKeepingCentre (84, 36).translated (0, -2)); top.removeFromLeft (12);
-    patternBox.setBounds (top.removeFromLeft (110)); top.removeFromLeft (6);
-    lengthBox.setBounds (top.removeFromLeft (100)); top.removeFromLeft (12);
-    swingSlider.setBounds (top.removeFromLeft (110)); top.removeFromLeft (4);
-    swingGridBox.setBounds (top.removeFromLeft (64)); top.removeFromLeft (12);
+    ledBpm.setBounds (top.removeFromLeft (84).withSizeKeepingCentre (84, 36).translated (0, -1)); top.removeFromLeft (12);
+    patternBox.setBounds (top.removeFromLeft (110).withHeight (26)); top.removeFromLeft (6);
+    lengthBox.setBounds (top.removeFromLeft (100).withHeight (26)); top.removeFromLeft (12);
+    swingSlider.setBounds (top.removeFromLeft (110).withHeight (26)); top.removeFromLeft (4);
+    swingGridBox.setBounds (top.removeFromLeft (64).withHeight (26)); top.removeFromLeft (12);
     copyButton.setBounds (top.removeFromRight (172)); top.removeFromRight (6);
     clearButton.setBounds (top.removeFromRight (70));
 
     b.removeFromTop (6);
-    auto bankRow = b.removeFromTop (26);
+    auto bankRow = b.removeFromTop (34);
     for (auto& bb : bankButtons)
     {
-        bb.setBounds (bankRow.removeFromLeft (40));
+        bb.setBounds (bankRow.removeFromLeft (42));
         bankRow.removeFromLeft (4);
     }
     bankRow.removeFromLeft (16);
@@ -627,7 +627,7 @@ void SequencerPanel::resized()
         dragMidiButton.setVisible (false);
         dragWavButton.setVisible (false);
     }
-    metronome.setBounds (bankRow.removeFromLeft (136));
+    metronome.setBounds (bankRow.removeFromLeft (136).withHeight (24));
     followButton.setBounds (bankRow.removeFromRight (80));
     bankRow.removeFromRight (8);
     for (int i = (int) pageButtons.size(); --i >= 0;)
